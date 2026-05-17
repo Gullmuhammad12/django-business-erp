@@ -1,0 +1,22 @@
+{% extends 'dms/base.html' %}
+
+{% block title %}Delete Delivery Challan{% endblock %}
+{% block page_title %}Confirm Deletion{% endblock %}
+
+{% block content %}
+<div class="delete-container">
+    <div class="delete-card">
+        <i class="fas fa-exclamation-triangle fa-4x text-danger"></i>
+        <h2>Confirm Deletion</h2>
+        <p>Are you sure you want to delete Delivery Challan <strong>{{ deliverychallan.challan_number }}</strong> for <strong>{{ deliverychallan.client.name }}</strong>?</p>
+        <p class="text-muted">This action cannot be undone.</p>
+        <form method="post">
+            {% csrf_token %}
+            <div class="delete-actions">
+                <a href="{% url 'delivery_challan_detail' deliverychallan.id %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-danger">Yes, Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

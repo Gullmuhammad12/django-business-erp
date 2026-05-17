@@ -1,0 +1,45 @@
+{% extends 'dms/base.html' %}
+
+{% block title %}{% if form.instance.pk %}Edit Cheque{% else %}New Cheque{% endif %}{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-card">
+        <div class="form-header"><i class="fas fa-money-check"></i><h2>{% if form.instance.pk %}Edit Cheque{% else %}Record Cheque{% endif %}</h2></div>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group">{{ form.client.label_tag }}{{ form.client }}{{ form.client.errors }}</div>
+                <div class="form-group">{{ form.cheque_number.label_tag }}{{ form.cheque_number }}{{ form.cheque_number.errors }}</div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">{{ form.bank.label_tag }}{{ form.bank }}{{ form.bank.errors }}</div>
+                <div class="form-group">{{ form.amount.label_tag }}{{ form.amount }}{{ form.amount.errors }}</div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">{{ form.cheque_date.label_tag }}{{ form.cheque_date }}{{ form.cheque_date.errors }}</div>
+                <div class="form-group">{{ form.status.label_tag }}{{ form.status }}{{ form.status.errors }}</div>
+            </div>
+            <div class="form-actions">
+                <a href="{% url 'cheque_list' %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">Save Cheque</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 800px; margin: 0 auto; }
+.form-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 5px 20px rgba(0,0,0,0.08); }
+.form-header { background: linear-gradient(135deg,#1F7D53,#27391C); color: white; padding: 30px; text-align: center; }
+form { padding: 30px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; font-weight: 600; margin-bottom: 5px; }
+.form-group input, .form-group select { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 15px; margin-top: 20px; }
+.btn-primary { background: #1F7D53; color: white; border: none; padding: 12px 30px; border-radius: 10px; cursor: pointer; }
+.btn-secondary { background: #f0f0f0; color: #666; padding: 12px 25px; border-radius: 10px; text-decoration: none; }
+@media (max-width:768px){ .form-row { grid-template-columns:1fr; } }
+</style>
+{% endblock %}

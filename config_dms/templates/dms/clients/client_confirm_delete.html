@@ -1,0 +1,221 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}Delete Client{% endblock %}
+
+{% block page_title %}Delete Client{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'client_list' %}">Clients</a></li>
+<li class="breadcrumb-item active">Delete</li>
+{% endblock %}
+
+{% block content %}
+<div class="delete-container">
+    <div class="delete-card">
+        <div class="delete-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h2>Confirm Deletion</h2>
+        <p>Are you sure you want to delete <strong>{{ client.name }}</strong>?</p>
+        <div class="warning-box">
+            <i class="fas fa-info-circle"></i>
+            <div>
+                <strong>Warning:</strong>
+                <p>This action cannot be undone. All data associated with this client will be affected.</p>
+            </div>
+        </div>
+        
+        <div class="client-summary">
+            <h4>Client Summary</h4>
+            <div class="summary-row">
+                <span>Name:</span>
+                <strong>{{ client.name }}</strong>
+            </div>
+            <div class="summary-row">
+                <span>Type:</span>
+                <strong>{{ client.get_client_type_display }}</strong>
+            </div>
+            <div class="summary-row">
+                <span>Contact:</span>
+                <strong>{{ client.contact_number|default:"N/A" }}</strong>
+            </div>
+            <div class="summary-row">
+                <span>Status:</span>
+                <strong class="{{ client.status|lower }}">{{ client.get_status_display }}</strong>
+            </div>
+        </div>
+        
+        <form method="post" class="delete-form">
+            {% csrf_token %}
+            <div class="delete-actions">
+                <a href="{% url 'client_list' %}" class="btn-cancel">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+                <button type="submit" class="btn-delete">
+                    <i class="fas fa-trash"></i> Yes, Delete Client
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.delete-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+    padding: 20px;
+}
+
+.delete-card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 500px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.delete-icon {
+    width: 80px;
+    height: 80px;
+    background: #ffebee;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+}
+
+.delete-icon i {
+    font-size: 40px;
+    color: #dc3545;
+}
+
+.delete-card h2 {
+    margin: 0 0 10px 0;
+    font-size: 24px;
+    color: #333;
+}
+
+.delete-card p {
+    color: #666;
+    margin-bottom: 20px;
+}
+
+.warning-box {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 15px;
+    border-radius: 10px;
+    display: flex;
+    gap: 12px;
+    text-align: left;
+    margin-bottom: 25px;
+}
+
+.warning-box i {
+    font-size: 20px;
+    color: #ffc107;
+}
+
+.warning-box strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #856404;
+}
+
+.warning-box p {
+    margin: 0;
+    font-size: 13px;
+    color: #856404;
+}
+
+.client-summary {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: left;
+    margin-bottom: 25px;
+}
+
+.client-summary h4 {
+    margin: 0 0 15px 0;
+    font-size: 16px;
+    color: #333;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.summary-row:last-child {
+    border-bottom: none;
+}
+
+.summary-row span {
+    color: #666;
+    font-size: 13px;
+}
+
+.summary-row strong.active {
+    color: #28a745;
+}
+
+.summary-row strong.inactive {
+    color: #dc3545;
+}
+
+.delete-actions {
+    display: flex;
+    gap: 15px;
+}
+
+.btn-cancel, .btn-delete {
+    flex: 1;
+    padding: 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s;
+    text-align: center;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-cancel {
+    background: #f0f0f0;
+    color: #666;
+}
+
+.btn-cancel:hover {
+    background: #e0e0e0;
+}
+
+.btn-delete {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-delete:hover {
+    background: #c82333;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .delete-card {
+        padding: 25px;
+    }
+    
+    .delete-actions {
+        flex-direction: column;
+    }
+}
+</style>
+{% endblock %}

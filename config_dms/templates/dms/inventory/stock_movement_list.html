@@ -1,0 +1,383 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}Stock Movements{% endblock %}
+{% block page_title %}Stock Movement History{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'item_list' %}">Items</a></li>
+<li class="breadcrumb-item active">Stock Movements</li>
+{% endblock %}
+
+{% block content %}
+<div class="movement-container">
+    <!-- Summary Cards -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon bg-primary"><i class="fas fa-exchange-alt"></i></div>
+            <div><h3>{{ total_movements|default:0 }}</h3><p>Total Movements</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon bg-success"><i class="fas fa-arrow-down"></i></div>
+            <div><h3>{{ total_in|default:0 }}</h3><p>IN Movements</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon bg-danger"><i class="fas fa-arrow-up"></i></div>
+            <div><h3>{{ total_out|default:0 }}</h3><p>OUT Movements</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon bg-warning"><i class="fas fa-adjust"></i></div>
+            <div><h3>{{ total_adjustments|default:0 }}</h3><p>Adjustments</p></div>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="filter-card">
+        <form method="get" class="filters-form">
+            <div class="filter-group">
+                <label><i class="fas fa-box"></i> Item</label>
+                <select name="item" class="form-select">
+                    <option value="">All Items</option>
+                    {% for i in items %}
+                    <option value="{{ i.id }}" {% if current_item|stringformat:"s" == i.id|stringformat:"s" %}selected{% endif %}>
+                        {{ i.item_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-tag"></i> Movement Type</label>
+                <select name="type" class="form-select">
+                    <option value="">All Types</option>
+                    <option value="IN" {% if current_type == 'IN' %}selected{% endif %}>IN (Stock Added)</option>
+                    <option value="OUT" {% if current_type == 'OUT' %}selected{% endif %}>OUT (Stock Removed)</option>
+                    <option value="ADJUSTMENT" {% if current_type == 'ADJUSTMENT' %}selected{% endif %}>Adjustment</option>
+                </select>
+            </div>
+            <div class="filter-group date-range">
+                <label><i class="fas fa-calendar-alt"></i> Date From</label>
+                <input type="date" name="from_date" class="form-control" value="{{ from_date|default:'' }}">
+            </div>
+            <div class="filter-group date-range">
+                <label><i class="fas fa-calendar-alt"></i> Date To</label>
+                <input type="date" name="to_date" class="form-control" value="{{ to_date|default:'' }}">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn-filter"><i class="fas fa-search"></i> Apply Filters</button>
+                <a href="{% url 'stock_movement_list' %}" class="btn-reset"><i class="fas fa-undo-alt"></i> Reset</a>
+                <a href="{% url 'stock_movement_create' %}" class="btn-primary-sm"><i class="fas fa-plus"></i> New Movement</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Movements Table -->
+    <div class="table-card">
+        <div class="table-responsive">
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Item</th>
+                        <th>Type</th>
+                        <th>Quantity</th>
+                        <th>Reference</th>
+                        <th>Notes</th>
+                        <th>Recorded By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in movements %}
+                    <tr>
+                        <td class="text-nowrap">{{ m.created_at|date:"Y-m-d H:i" }}</td>
+                        <td><strong>{{ m.item.item_name }}</strong><br><small class="text-muted">{{ m.item.sku|default:"" }}</small></td>
+                        <td>
+                            {% if m.movement_type == 'IN' %}
+                                <span class="badge-in"><i class="fas fa-arrow-down"></i> IN</span>
+                            {% elif m.movement_type == 'OUT' %}
+                                <span class="badge-out"><i class="fas fa-arrow-up"></i> OUT</span>
+                            {% else %}
+                                <span class="badge-adj"><i class="fas fa-edit"></i> Adj</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">{{ m.quantity|floatformat:0 }} {{ m.item.unit|default:"units" }}</td>
+                        <td>
+                            {% if m.reference_type %}
+                                <span class="ref-badge">{{ m.reference_type }}</span> #{{ m.reference_id|default:"-" }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ m.notes|default:"—"|truncatechars:40 }}</td>
+                        <td>{{ m.created_by.get_full_name|default:m.created_by.username|default:"system" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
+                            <h5>No stock movements found</h5>
+                            <p>Record your first stock movement by clicking the "New Movement" button.</p>
+                            <a href="{% url 'stock_movement_create' %}" class="btn-primary-sm">Record Movement</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+    <div class="pagination-wrapper">
+        <div class="pagination-info">
+            Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }} movements
+        </div>
+        <div class="pagination-links">
+            {% if page_obj.has_previous %}
+                <a href="?page=1{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-link">&laquo; First</a>
+                <a href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-link">Previous</a>
+            {% endif %}
+            <span class="page-current">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-link">Next</a>
+                <a href="?page={{ page_obj.paginator.num_pages }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-link">Last &raquo;</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+/* Modern Green Theme */
+:root {
+    --primary: #1F7D53;
+    --primary-dark: #166a46;
+    --primary-light: #e8f5e9;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --gray-100: #f8f9fa;
+    --gray-200: #edf2f7;
+    --gray-600: #64748b;
+}
+
+.movement-container { padding: 20px; }
+
+/* Stats Cards */
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 25px;
+}
+.stat-card {
+    background: white;
+    border-radius: 20px;
+    padding: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+.stat-icon {
+    width: 55px;
+    height: 55px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.6rem;
+}
+.bg-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); }
+.bg-success { background: linear-gradient(135deg, var(--success), #0e9f6e); }
+.bg-danger { background: linear-gradient(135deg, var(--danger), #dc2626); }
+.bg-warning { background: linear-gradient(135deg, var(--warning), #d97706); }
+.stat-card h3 { font-size: 1.6rem; font-weight: 700; margin: 0; color: #1e293b; }
+.stat-card p { margin: 0; color: var(--gray-600); font-size: 0.85rem; }
+
+/* Filter Card */
+.filter-card {
+    background: white;
+    border-radius: 20px;
+    padding: 1.5rem;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.filters-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    align-items: end;
+}
+.filter-group label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 5px;
+}
+.form-select, .form-control {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+.form-select:focus, .form-control:focus {
+    border-color: var(--primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(31,125,83,0.1);
+}
+.filter-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.btn-filter, .btn-reset, .btn-primary-sm {
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+    border: none;
+    cursor: pointer;
+}
+.btn-filter {
+    background: var(--primary);
+    color: white;
+}
+.btn-filter:hover { background: var(--primary-dark); transform: translateY(-1px); }
+.btn-reset {
+    background: var(--gray-100);
+    color: var(--gray-600);
+}
+.btn-reset:hover { background: var(--gray-200); }
+.btn-primary-sm {
+    background: white;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+}
+.btn-primary-sm:hover {
+    background: var(--primary-light);
+    transform: translateY(-1px);
+}
+
+/* Table Card */
+.table-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.modern-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.modern-table th {
+    background: var(--gray-100);
+    padding: 15px;
+    font-weight: 600;
+    color: #1e293b;
+    border-bottom: 2px solid var(--gray-200);
+}
+.modern-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--gray-200);
+    vertical-align: middle;
+}
+.modern-table tr:hover td {
+    background: #fafcff;
+}
+
+/* Badges */
+.badge-in, .badge-out, .badge-adj {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 30px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.badge-in { background: #d1fae5; color: #065f46; }
+.badge-out { background: #fee2e2; color: #991b1b; }
+.badge-adj { background: #fef3c7; color: #92400e; }
+.ref-badge {
+    background: var(--gray-200);
+    padding: 2px 6px;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--gray-600);
+}
+.text-nowrap { white-space: nowrap; }
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 60px !important;
+    color: var(--gray-600);
+}
+.empty-state i { color: #cbd5e1; }
+
+/* Pagination */
+.pagination-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+.pagination-info {
+    font-size: 0.85rem;
+    color: var(--gray-600);
+}
+.pagination-links {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.page-link {
+    padding: 8px 14px;
+    background: white;
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--primary);
+    transition: all 0.2s;
+}
+.page-link:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+}
+.page-current {
+    padding: 8px 14px;
+    background: var(--primary);
+    color: white;
+    border-radius: 10px;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 768px) {
+    .stats-row { grid-template-columns: 1fr; }
+    .filters-form { grid-template-columns: 1fr; }
+    .pagination-wrapper { flex-direction: column; align-items: flex-start; }
+    .modern-table { font-size: 0.85rem; }
+    .modern-table td, .modern-table th { padding: 8px 10px; }
+}
+</style>
+{% endblock %}

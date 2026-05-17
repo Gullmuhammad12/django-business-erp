@@ -1,0 +1,299 @@
+{% if messages %}
+<div class="toast-messages">
+    {% for message in messages %}
+    <div class="toast-notification toast-{{ message.tags }}" data-autohide="true" data-delay="5000">
+        <div class="toast-content">
+            <div class="toast-icon">
+                {% if message.tags == 'success' %}
+                    <i class="fas fa-check-circle"></i>
+                {% elif message.tags == 'error' %}
+                    <i class="fas fa-times-circle"></i>
+                {% elif message.tags == 'warning' %}
+                    <i class="fas fa-exclamation-triangle"></i %}
+                {% elif message.tags == 'info' %}
+                    <i class="fas fa-info-circle"></i>
+                {% else %}
+                    <i class="fas fa-bell"></i>
+                {% endif %}
+            </div>
+            <div class="toast-message">
+                <strong>{{ message.tags|title }}</strong>
+                <p>{{ message }}</p>
+            </div>
+            <div class="toast-close">
+                <i class="fas fa-times"></i>
+            </div>
+        </div>
+        <div class="toast-progress"></div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    .toast-messages {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .toast-notification {
+        min-width: 300px;
+        max-width: 400px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        overflow: hidden;
+        animation: slideInRight 0.3s ease forwards;
+        position: relative;
+    }
+    
+    @keyframes slideInRight {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    
+    @keyframes slideOutRight {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+    
+    .toast-notification.hide {
+        animation: slideOutRight 0.3s ease forwards;
+    }
+    
+    .toast-content {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        gap: 15px;
+    }
+    
+    .toast-icon {
+        font-size: 24px;
+    }
+    
+    .toast-success .toast-icon {
+        color: #28a745;
+    }
+    
+    .toast-error .toast-icon {
+        color: #dc3545;
+    }
+    
+    .toast-warning .toast-icon {
+        color: #ffc107;
+    }
+    
+    .toast-info .toast-icon {
+        color: #17a2b8;
+    }
+    
+    .toast-message {
+        flex: 1;
+    }
+    
+    .toast-message strong {
+        display: block;
+        margin-bottom: 5px;
+        text-transform: capitalize;
+    }
+    
+    .toast-message p {
+        margin: 0;
+        font-size: 14px;
+        color: #666;
+    }
+    
+    .toast-close {
+        cursor: pointer;
+        color: #999;
+        transition: color 0.3s;
+    }
+    
+    .toast-close:hover {
+        color: #333;
+    }
+    
+    .toast-progress {
+        height: 3px;
+        background: #e0e0e0;
+        width: 100%;
+        position: relative;
+    }
+    
+    .toast-progress::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: currentColor;
+        animation: progress 5s linear forwards;
+    }
+    
+    .toast-success .toast-progress::before {
+        background: #28a745;
+    }
+    
+    .toast-error .toast-progress::before {
+        background: #dc3545;
+    }
+    
+    .toast-warning .toast-progress::before {
+        background: #ffc107;
+    }
+    
+    .toast-info .toast-progress::before {
+        background: #17a2b8;
+    }
+    
+    @keyframes progress {
+        from {
+            width: 100%;
+        }
+        to {
+            width: 0%;
+        }
+    }
+    
+    /* Multiple toasts styling */
+    .toast-notification:not(:last-child) {
+        margin-bottom: 10px;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .toast-messages {
+            top: 10px;
+            right: 10px;
+            left: 10px;
+        }
+        
+        .toast-notification {
+            min-width: auto;
+            max-width: none;
+            width: 100%;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const toasts = document.querySelectorAll('.toast-notification');
+        
+        toasts.forEach(toast => {
+            // Auto hide
+            const autohide = toast.getAttribute('data-autohide') === 'true';
+            const delay = parseInt(toast.getAttribute('data-delay')) || 5000;
+            
+            if (autohide) {
+                setTimeout(() => {
+                    hideToast(toast);
+                }, delay);
+            }
+            
+            // Close button
+            const closeBtn = toast.querySelector('.toast-close');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    hideToast(toast);
+                });
+            }
+            
+            // Click anywhere to close (optional)
+            toast.addEventListener('click', (e) => {
+                if (e.target === toast || e.target.classList.contains('toast-progress')) {
+                    hideToast(toast);
+                }
+            });
+        });
+        
+        function hideToast(toast) {
+            toast.classList.add('hide');
+            setTimeout(() => {
+                toast.remove();
+            }, 300);
+        }
+    });
+    
+    // Function to show toast dynamically
+    function showToastMessage(message, type = 'success', duration = 5000) {
+        const toastContainer = document.querySelector('.toast-messages') || createToastContainer();
+        
+        const toast = document.createElement('div');
+        toast.className = `toast-notification toast-${type}`;
+        toast.setAttribute('data-autohide', 'true');
+        toast.setAttribute('data-delay', duration);
+        
+        const icon = {
+            success: 'fa-check-circle',
+            error: 'fa-times-circle',
+            warning: 'fa-exclamation-triangle',
+            info: 'fa-info-circle'
+        }[type] || 'fa-bell';
+        
+        toast.innerHTML = `
+            <div class="toast-content">
+                <div class="toast-icon">
+                    <i class="fas ${icon}"></i>
+                </div>
+                <div class="toast-message">
+                    <strong>${type}</strong>
+                    <p>${message}</p>
+                </div>
+                <div class="toast-close">
+                    <i class="fas fa-times"></i>
+                </div>
+            </div>
+            <div class="toast-progress"></div>
+        `;
+        
+        toastContainer.appendChild(toast);
+        
+        // Auto hide
+        setTimeout(() => {
+            if (toast && toast.parentNode) {
+                toast.classList.add('hide');
+                setTimeout(() => {
+                    if (toast.parentNode) toast.remove();
+                }, 300);
+            }
+        }, duration);
+        
+        // Close button
+        const closeBtn = toast.querySelector('.toast-close');
+        closeBtn.addEventListener('click', () => {
+            toast.classList.add('hide');
+            setTimeout(() => {
+                if (toast.parentNode) toast.remove();
+            }, 300);
+        });
+        
+        return toast;
+    }
+    
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.className = 'toast-messages';
+        document.body.appendChild(container);
+        return container;
+    }
+</script>
+{% endif %}

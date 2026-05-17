@@ -1,0 +1,151 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}Delete Tax Configuration {% endblock %}
+
+{% block page_title %}Delete Tax Configuration{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}">Settings</a></li>
+<li class="breadcrumb-item"><a href="{% url 'tax_configuration_list' %}">Tax Configurations</a></li>
+<li class="breadcrumb-item active">Delete</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <i class="fas fa-exclamation-triangle me-2"></i> Confirm Deletion
+                </div>
+                <div class="card-body text-center py-4">
+                    <div class="mb-4">
+                        <i class="fas fa-percent fa-4x text-danger mb-3 d-block"></i>
+                        <h4>Are you sure?</h4>
+                        <p class="text-muted">
+                            You are about to delete the tax configuration:
+                        </p>
+                        <div class="alert alert-warning">
+                            <strong>{{ tax.name }}</strong>
+                            {% if tax.tax_type == 'PERCENTAGE' %}
+                                ({{ tax.rate }}% - {{ tax.get_tax_type_display }})
+                            {% else %}
+                                (PKR {{ tax.rate|floatformat:2 }} - {{ tax.get_tax_type_display }})
+                            {% endif %}
+                        </div>
+                        <p class="small text-danger">
+                            <i class="fas fa-exclamation-circle me-1"></i>
+                            This action cannot be undone. Deleting this tax configuration may affect existing records.
+                        </p>
+                    </div>
+                    
+                    <div class="alert alert-info text-start">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>What happens when you delete this tax?</strong>
+                        <ul class="mt-2 mb-0 small">
+                            <li>The tax will be removed from all future transactions</li>
+                            <li>Existing invoices and payments will retain their calculated tax amounts</li>
+                            <li>Client tax assignments will be disassociated</li>
+                            <li>Historical reports will show the tax as "Deleted"</li>
+                        </ul>
+                    </div>
+                    
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-center gap-3">
+                            <a href="{% url 'tax_configuration_list' %}" class="btn btn-secondary btn-lg px-4">
+                                <i class="fas fa-times me-2"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger btn-lg px-4" id="deleteBtn">
+                                <i class="fas fa-trash me-2"></i> Yes, Delete Tax
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Related Information Card -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <i class="fas fa-link me-2"></i> Related Information
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <label class="text-muted small mb-1">Created On</label>
+                                <p class="mb-0"><strong>{{ tax.created_at|date:"F d, Y H:i" }}</strong></p>
+                            </div>
+                            <div class="mb-2">
+                                <label class="text-muted small mb-1">Last Updated</label>
+                                <p class="mb-0"><strong>{{ tax.updated_at|date:"F d, Y H:i"|default:"Never" }}</strong></p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <label class="text-muted small mb-1">Status</label>
+                                <p class="mb-0">
+                                    {% if tax.status == 'ACTIVE' %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Inactive</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="mb-2">
+                                <label class="text-muted small mb-1">Deductible</label>
+                                <p class="mb-0">
+                                    {% if tax.is_deductible %}
+                                        <span class="badge bg-success">Yes</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">No</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if tax.client_assignments.exists %}
+                    <div class="alert alert-warning mt-3">
+                        <i class="fas fa-users me-2"></i>
+                        <strong>Warning:</strong> This tax is assigned to {{ tax.client_assignments.count }} client(s). 
+                        Deleting it will remove these assignments.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('deleteBtn')?.addEventListener('click', function(e) {
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Deleting...';
+    });
+</script>
+
+<style>
+    .alert-warning {
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 12px;
+    }
+    
+    .alert-info {
+        background: #e3f2fd;
+        border: none;
+        border-radius: 12px;
+    }
+    
+    .btn-danger {
+        transition: all 0.3s;
+    }
+    
+    .btn-danger:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3);
+    }
+</style>
+{% endblock %}

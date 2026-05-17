@@ -1,0 +1,137 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit Expense{% else %}New Expense{% endif %}{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Edit Expense{% else %}Record Expense{% endif %}{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-card">
+        <div class="form-header">
+            <i class="fas fa-receipt"></i>
+            <h2>{% if form.instance.pk %}Edit Expense{% else %}Record Expense{% endif %}</h2>
+        </div>
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    {{ form.expense_type.label_tag }}
+                    {{ form.expense_type }}
+                    {{ form.expense_type.errors }}
+                </div>
+                <div class="form-group">
+                    {{ form.date.label_tag }}
+                    {{ form.date }}
+                    {{ form.date.errors }}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    {{ form.client.label_tag }}
+                    {{ form.client }}
+                    {{ form.client.errors }}
+                </div>
+                <div class="form-group"></div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    {{ form.gross_amount.label_tag }}
+                    {{ form.gross_amount }}
+                    {{ form.gross_amount.errors }}
+                </div>
+                <div class="form-group">
+                    {{ form.tax_rate.label_tag }}
+                    {{ form.tax_rate }}
+                    {{ form.tax_rate.errors }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                {{ form.description.label_tag }}
+                {{ form.description }}
+                {{ form.description.errors }}
+            </div>
+
+            <div class="form-group">
+                {{ form.attachment.label_tag }}
+                {{ form.attachment }}
+                {{ form.attachment.errors }}
+                {% if form.instance.attachment %}
+                <div class="current-file">
+                    <label>Current file:</label>
+                    <a href="{{ form.instance.attachment.url }}" target="_blank">{{ form.instance.attachment.name }}</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="calc-preview">
+                <p><strong>Calculated Net Amount:</strong> <span id="previewNet">0.00</span> PKR</p>
+            </div>
+
+            <div class="form-actions">
+                <a href="{% url 'expense_list' %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">Save Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 800px; margin: 0 auto; }
+.form-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 5px 20px rgba(0,0,0,0.08); }
+.form-header { background: linear-gradient(135deg,#1F7D53,#27391C); color: white; padding: 30px; text-align: center; }
+form { padding: 30px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; font-weight: 600; margin-bottom: 5px; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; }
+.alert { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 12px; margin-bottom: 20px; }
+.current-file { margin-top: 8px; font-size: 12px; background: #f8f9fa; padding: 5px 10px; border-radius: 6px; }
+.calc-preview { background: #e8f5e9; padding: 10px 15px; border-radius: 10px; margin: 20px 0; }
+.form-actions { display: flex; justify-content: flex-end; gap: 15px; margin-top: 20px; }
+.btn-primary { background: #1F7D53; color: white; border: none; padding: 12px 30px; border-radius: 10px; cursor: pointer; }
+.btn-secondary { background: #f0f0f0; color: #666; padding: 12px 25px; border-radius: 10px; text-decoration: none; }
+@media (max-width:768px){ .form-row { grid-template-columns:1fr; } }
+</style>
+
+<script>
+    const grossInput = document.getElementById('id_gross_amount');
+    const taxInput = document.getElementById('id_tax_rate');
+    const previewSpan = document.getElementById('previewNet');
+
+    function updatePreview() {
+        let gross = parseFloat(grossInput?.value) || 0;
+        let rate = parseFloat(taxInput?.value) || 0;
+        let net = gross + (gross * rate / 100);
+        if (previewSpan) previewSpan.textContent = net.toFixed(2);
+    }
+    if (grossInput) grossInput.addEventListener('input', updatePreview);
+    if (taxInput) taxInput.addEventListener('input', updatePreview);
+    updatePreview();
+
+    const fileInput = document.getElementById('id_attachment');
+    if (fileInput) {
+        fileInput.addEventListener('change', function() {
+            const fileName = this.files[0]?.name;
+            if (fileName) {
+                let parent = this.parentNode;
+                let existing = parent.querySelector('.file-preview');
+                if (!existing) {
+                    let div = document.createElement('div');
+                    div.className = 'file-preview';
+                    parent.appendChild(div);
+                    existing = div;
+                }
+                existing.innerHTML = `<small>Selected: ${fileName}</small>`;
+            }
+        });
+    }
+</script>
+{% endblock %}

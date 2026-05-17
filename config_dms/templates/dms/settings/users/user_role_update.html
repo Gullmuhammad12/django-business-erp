@@ -1,0 +1,502 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}Update User Role {% endblock %}
+
+{% block page_title %}Update User Role{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}">Settings</a></li>
+<li class="breadcrumb-item"><a href="{% url 'user_management' %}">Users</a></li>
+<li class="breadcrumb-item active">Update Role</li>
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-card">
+        <div class="form-header">
+            <i class="fas fa-user-tag"></i>
+            <h2>Update User Role</h2>
+            <p>Change role and company assignment for {{ user_obj.username }}</p>
+        </div>
+        
+        <form method="post" class="role-form" id="roleForm">
+            {% csrf_token %}
+            
+            <div class="user-info-card">
+                <div class="user-avatar">
+                    {{ user_obj.first_name|slice:":1"|default:user_obj.username|slice:":1"|upper }}
+                </div>
+                <div class="user-details">
+                    <h3>{{ user_obj.get_full_name|default:user_obj.username }}</h3>
+                    <p><i class="fas fa-envelope"></i> {{ user_obj.email }}</p>
+                    <p><i class="fas fa-calendar"></i> Joined: {{ user_obj.date_joined|date:"F d, Y" }}</p>
+                </div>
+            </div>
+            
+            <div class="current-role-card">
+                <h4>Current Role & Company</h4>
+                <div class="current-info">
+                    <span class="role-badge role-{{ user_obj.profile.role|lower|cut:' ' }}">
+                        <i class="fas 
+                            {% if user_obj.profile.role == 'Admin' %}fa-crown
+                            {% elif user_obj.profile.role == 'Accounts User' %}fa-chart-line
+                            {% elif user_obj.profile.role == 'Data Entry User' %}fa-keyboard
+                            {% else %}fa-eye{% endif %}"></i>
+                        {{ user_obj.profile.role }}
+                    </span>
+                    <span class="company-badge">
+                        <i class="fas fa-building"></i>
+                        {{ user_obj.profile.company.name|default:"No Company Assigned" }}
+                    </span>
+                </div>
+            </div>
+            
+            {% if form.non_field_errors %}
+            <div class="alert-error">
+                {% for error in form.non_field_errors %}
+                    <i class="fas fa-exclamation-circle"></i> {{ error }}
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <div class="form-group">
+                <label for="{{ form.role.id_for_label }}">
+                    <i class="fas fa-badge"></i> Select New Role <span class="required">*</span>
+                </label>
+                {{ form.role }}
+                {% if form.role.errors %}
+                    <div class="field-error">
+                        {% for error in form.role.errors %}
+                            <i class="fas fa-exclamation-circle"></i> {{ error }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.company.id_for_label }}">
+                    <i class="fas fa-building"></i> Assign Company
+                </label>
+                {{ form.company }}
+                {% if form.company.errors %}
+                    <div class="field-error">
+                        {% for error in form.company.errors %}
+                            <i class="fas fa-exclamation-circle"></i> {{ error }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <small class="help-text">Select which company this user belongs to</small>
+            </div>
+            
+            <div class="permissions-info">
+                <h4><i class="fas fa-shield-alt"></i> Role Permissions Overview</h4>
+                <div class="permissions-grid">
+                    <div class="permission-card admin-permission">
+                        <i class="fas fa-crown"></i>
+                        <div>
+                            <strong>Admin</strong>
+                            <p>Full system access, manage users and settings</p>
+                        </div>
+                    </div>
+                    <div class="permission-card accounts-permission">
+                        <i class="fas fa-chart-line"></i>
+                        <div>
+                            <strong>Accounts User</strong>
+                            <p>Financial data, payments, and reports</p>
+                        </div>
+                    </div>
+                    <div class="permission-card dataentry-permission">
+                        <i class="fas fa-keyboard"></i>
+                        <div>
+                            <strong>Data Entry User</strong>
+                            <p>Create clients, items, and invoices</p>
+                        </div>
+                    </div>
+                    <div class="permission-card viewonly-permission">
+                        <i class="fas fa-eye"></i>
+                        <div>
+                            <strong>View-only User</strong>
+                            <p>View data only, no modifications</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="alert-warning">
+                <i class="fas fa-exclamation-triangle"></i>
+                <div>
+                    <strong>Important Note:</strong>
+                    <p>Changing a user's role will update their permissions immediately. The user will need to log out and log back in for changes to take full effect.</p>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <a href="{% url 'user_management' %}" class="btn-secondary">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    <i class="fas fa-save"></i> Update Role
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.form-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+.form-header {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 30px;
+    text-align: center;
+}
+
+.form-header i {
+    font-size: 48px;
+    margin-bottom: 15px;
+}
+
+.form-header h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+.form-header p {
+    opacity: 0.9;
+    font-size: 14px;
+    margin: 0;
+}
+
+.role-form {
+    padding: 30px;
+}
+
+.user-info-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    border-radius: 15px;
+    margin-bottom: 25px;
+}
+
+.user-avatar {
+    width: 70px;
+    height: 70px;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 28px;
+    font-weight: 600;
+}
+
+.user-details h3 {
+    margin: 0 0 5px 0;
+    font-size: 18px;
+    color: #333;
+}
+
+.user-details p {
+    margin: 5px 0;
+    font-size: 13px;
+    color: #666;
+}
+
+.user-details p i {
+    width: 20px;
+    color: var(--primary-color);
+}
+
+.current-role-card {
+    background: #e8f5e9;
+    padding: 15px 20px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.current-role-card h4 {
+    margin: 0 0 10px 0;
+    font-size: 14px;
+    color: #333;
+}
+
+.current-info {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 15px;
+    border-radius: 25px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.role-admin { background: #dc3545; color: white; }
+.role-accounts { background: #17a2b8; color: white; }
+.role-dataentry { background: #28a745; color: white; }
+.role-viewonly { background: #6c757d; color: white; }
+
+.company-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: white;
+    border-radius: 20px;
+    font-size: 13px;
+    color: #333;
+}
+
+.form-group {
+    margin-bottom: 25px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #333;
+    font-size: 14px;
+}
+
+.form-group label i {
+    color: var(--primary-color);
+    width: 20px;
+}
+
+.required {
+    color: #dc3545;
+}
+
+.form-group select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 14px;
+    transition: all 0.3s;
+}
+
+.form-group select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(31, 125, 83, 0.1);
+}
+
+.field-error {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.help-text {
+    display: block;
+    font-size: 12px;
+    color: #999;
+    margin-top: 5px;
+}
+
+.permissions-info {
+    margin: 25px 0;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 15px;
+}
+
+.permissions-info h4 {
+    margin: 0 0 15px 0;
+    font-size: 16px;
+    color: #333;
+}
+
+.permissions-info h4 i {
+    color: var(--primary-color);
+    margin-right: 8px;
+}
+
+.permissions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.permission-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: white;
+    border-radius: 10px;
+    border-left: 3px solid;
+}
+
+.permission-card i {
+    font-size: 20px;
+}
+
+.permission-card strong {
+    display: block;
+    font-size: 13px;
+}
+
+.permission-card p {
+    margin: 0;
+    font-size: 11px;
+    color: #666;
+}
+
+.admin-permission { border-left-color: #dc3545; }
+.admin-permission i { color: #dc3545; }
+
+.accounts-permission { border-left-color: #17a2b8; }
+.accounts-permission i { color: #17a2b8; }
+
+.dataentry-permission { border-left-color: #28a745; }
+.dataentry-permission i { color: #28a745; }
+
+.viewonly-permission { border-left-color: #6c757d; }
+.viewonly-permission i { color: #6c757d; }
+
+.alert-warning {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 15px;
+    border-radius: 10px;
+    display: flex;
+    gap: 12px;
+    margin: 25px 0;
+}
+
+.alert-warning i {
+    font-size: 20px;
+    color: #ffc107;
+}
+
+.alert-warning div {
+    flex: 1;
+}
+
+.alert-warning strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #856404;
+}
+
+.alert-warning p {
+    margin: 0;
+    font-size: 13px;
+    color: #856404;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e0e0e0;
+}
+
+.btn-secondary {
+    padding: 12px 25px;
+    background: #f0f0f0;
+    color: #666;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-secondary:hover {
+    background: #e0e0e0;
+    transform: translateY(-2px);
+}
+
+.btn-primary {
+    padding: 12px 30px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(31, 125, 83, 0.3);
+}
+
+.alert-error {
+    background: #fee;
+    color: #dc3545;
+    padding: 12px 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 768px) {
+    .role-form {
+        padding: 20px;
+    }
+    
+    .user-info-card {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .permissions-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .btn-secondary, .btn-primary {
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+document.getElementById('roleForm')?.addEventListener('submit', function() {
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating Role...';
+});
+</script>
+{% endblock %}

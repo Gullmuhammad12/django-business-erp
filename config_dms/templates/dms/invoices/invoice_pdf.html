@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>INVOICE {{ invoice.invoice_number }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+            @top-center {
+                content: element(header);
+            }
+            @bottom-center {
+                content: element(footer);
+            }
+        }
+        
+        body {
+            font-family: 'DejaVu Sans', Arial, sans-serif;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #333;
+        }
+        
+        .header {
+            margin-bottom: 30px;
+            border-bottom: 3px solid #1F7D53;
+            padding-bottom: 20px;
+        }
+        
+        .company-name {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1F7D53;
+            margin-bottom: 5px;
+        }
+        
+        .company-details {
+            font-size: 10px;
+            color: #666;
+        }
+        
+        .invoice-title {
+            text-align: right;
+            font-size: 24px;
+            font-weight: bold;
+            color: #1F7D53;
+            margin-top: -50px;
+        }
+        
+        .info-table {
+            width: 100%;
+            margin: 20px 0;
+            border-collapse: collapse;
+        }
+        
+        .info-table td {
+            padding: 8px;
+            vertical-align: top;
+        }
+        
+        .info-box {
+            border: 1px solid #ddd;
+            padding: 12px;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        .items-table th {
+            background: #1F7D53;
+            color: white;
+            padding: 10px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .items-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .items-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .total-row {
+            background: #f5f5f5;
+            font-weight: bold;
+        }
+        
+        .amount-in-words {
+            margin: 20px 0;
+            padding: 12px;
+            background: #f0f7f3;
+            border-left: 4px solid #1F7D53;
+            font-size: 11px;
+        }
+        
+        .signature-section {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .signature-box {
+            text-align: center;
+            width: 200px;
+        }
+        
+        .signature-line {
+            border-top: 1px solid #333;
+            margin-top: 40px;
+            padding-top: 8px;
+        }
+        
+        .footer {
+            position: running(footer);
+            text-align: center;
+            font-size: 9px;
+            color: #999;
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #ddd;
+        }
+        
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .fw-bold { font-weight: bold; }
+        .mt-20 { margin-top: 20px; }
+        .mb-20 { margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="company-name">{{ company.name|default:"Mairaj Traders" }}</div>
+        <div class="company-details">
+            {{ company.address|default:"Flat no.A-05 near Soneri Bank, National Complex-A1, Rashid Minhas Rd, Block 10-A Gulshan-e-Iqbal, Karachi" }}<br>
+            Phone: {{ company.phone|default:"+92 301 2130303, +92 300 9294176" }} | 
+            NTN: {{ company.ntn|default:"4222321-7" }}
+        </div>
+        <div class="invoice-title">TAX INVOICE</div>
+    </div>
+    
+    <table class="info-table">
+        <tr>
+            <td width="50%">
+                <div class="info-box">
+                    <strong>Bill To:</strong><br>
+                    {{ client.name }}<br>
+                    {{ client.address|default:"-" }}<br>
+                    NTN: {{ client.ntn|default:"-" }}<br>
+                    Contact: {{ client.contact_number|default:"-" }}
+                </div>
+            </td>
+            <td width="50%">
+                <div class="info-box">
+                    <strong>Invoice Details:</strong><br>
+                    Invoice #: {{ invoice.invoice_number }}<br>
+                    Invoice Date: {{ invoice.invoice_date|date:"d-m-Y" }}<br>
+                    PO #: {{ invoice.po.po_number|default:"-" }}<br>
+                    PO Date: {{ invoice.po.po_date|date:"d-m-Y"|default:"-" }}
+                </div>
+            </td>
+        </tr>
+    </table>
+    
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th width="5%">#</th>
+                <th width="40%">Description</th>
+                <th width="15%">Quantity</th>
+                <th width="20%">Unit Price (PKR)</th>
+                <th width="20%">Amount (PKR)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td class="text-center">{{ forloop.counter }}</td>
+                <td>
+                    {{ item.item.item_name|default:item.description }}<br>
+                    <small style="color:#666;">{{ item.item.brand|default:"" }}</small>
+                </td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-right">{{ item.rate|floatformat:2 }}</td>
+                <td class="text-right">{{ item.amount|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center">No items found</td></tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="total-row">
+                <td colspan="4" class="text-right fw-bold">Sub Total:</td>
+                <td class="text-right fw-bold">{{ invoice.gross_amount|floatformat:2 }}</td>
+            </tr>
+            {% if invoice.tax > 0 %}
+            <tr>
+                <td colspan="4" class="text-right">Tax ({{ invoice.tax_rate|default:"0" }}%):</td>
+                <td class="text-right">{{ invoice.tax|floatformat:2 }}</td>
+            </tr>
+            {% endif %}
+            <tr style="background: #1F7D53; color: white;">
+                <td colspan="4" class="text-right fw-bold">NET TOTAL:</td>
+                <td class="text-right fw-bold">{{ invoice.net_amount|floatformat:2 }}</td>
+            </tr>
+        </tfoot>
+    </table>
+    
+    <div class="amount-in-words">
+        <strong>Amount in Words:</strong> 
+        {{ invoice.net_amount|words|default:"Forty-nine thousand nine hundred and sixty" }} PKR Only
+    </div>
+    
+    <div class="signature-section">
+        <div class="signature-box">
+            <div class="signature-line">Receiver Signature</div>
+            <div style="font-size: 10px; margin-top: 5px;">(With Stamp)</div>
+        </div>
+        <div class="signature-box">
+            <div class="signature-line">Authorized Signature</div>
+            <div style="font-size: 10px; margin-top: 5px;">For {{ company.name|default:"Mairaj Traders" }}</div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>Thank you for your business! | Generated on {{ today|date:"d-m-Y H:i" }}</p>
+        <p>This is a computer generated invoice - no signature required.</p>
+    </div>
+</body>
+</html>

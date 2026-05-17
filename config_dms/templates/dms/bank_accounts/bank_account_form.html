@@ -1,0 +1,162 @@
+{% extends 'dms/base.html' %}
+
+{% block title %}{% if form.instance.pk %}Edit{% else %}New{% endif %} Bank Account{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Edit Bank Account{% else %}Add Bank Account{% endif %}{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-card">
+        <div class="form-header">
+            <i class="fas fa-university"></i>
+            <h2>{% if form.instance.pk %}Edit Bank Account{% else %}Add Bank Account{% endif %}</h2>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    {{ form.bank_name.label_tag }}
+                    {{ form.bank_name }}
+                    {{ form.bank_name.errors }}
+                </div>
+                <div class="form-group">
+                    {{ form.account_number.label_tag }}
+                    {{ form.account_number }}
+                    {{ form.account_number.errors }}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    {{ form.account_title.label_tag }}
+                    {{ form.account_title }}
+                    {{ form.account_title.errors }}
+                </div>
+                <div class="form-group">
+                    {{ form.branch.label_tag }}
+                    {{ form.branch }}
+                    {{ form.branch.errors }}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{% url 'bank_account_list' %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">{% if form.instance.pk %}Update{% else %}Save{% endif %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+}
+.form-card {
+    background: white;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+}
+.form-header {
+    background: linear-gradient(135deg, #1F7D53, #27391C);
+    color: white;
+    padding: 30px;
+    text-align: center;
+}
+.form-header i {
+    font-size: 48px;
+    margin-bottom: 15px;
+}
+.form-header h2 {
+    font-size: 24px;
+    margin: 0;
+    font-weight: 600;
+}
+form {
+    padding: 30px;
+}
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+.form-group {
+    margin-bottom: 15px;
+}
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: #1e293b;
+}
+.form-group input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    transition: 0.2s;
+}
+.form-group input:focus {
+    border-color: #1F7D53;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(31,125,83,0.1);
+}
+.errorlist {
+    list-style: none;
+    padding: 0;
+    margin: 5px 0 0;
+    color: #dc2626;
+    font-size: 12px;
+}
+.alert {
+    background: #fee2e2;
+    color: #991b1b;
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #eef2f6;
+}
+.btn-primary {
+    background: #1F7D53;
+    color: white;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 40px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-primary:hover {
+    background: #166a46;
+    transform: translateY(-2px);
+}
+.btn-secondary {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 12px 28px;
+    border-radius: 40px;
+    text-decoration: none;
+}
+.btn-secondary:hover {
+    background: #e2e8f0;
+}
+@media (max-width: 640px) {
+    .form-row { grid-template-columns: 1fr; gap: 0; }
+    form { padding: 20px; }
+    .form-actions { flex-direction: column; }
+    .btn-primary, .btn-secondary { text-align: center; }
+}
+</style>
+{% endblock %}

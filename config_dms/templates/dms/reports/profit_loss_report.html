@@ -1,0 +1,124 @@
+{% extends 'dms/base.html' %}
+
+{% block title %}Profit & Loss{% endblock %}
+{% block page_title %}Profit & Loss Statement{% endblock %}
+
+{% block content %}
+<div class="report-container">
+    <div class="report-header">
+        <h3><i class="fas fa-chart-line"></i> Profit & Loss</h3>
+        <div class="btn-group">
+            <a href="{% url 'export_profit_loss' %}?from={{ from_date|date:'Y-m-d'|default:'' }}&to={{ to_date|date:'Y-m-d'|default:'' }}" class="btn btn-success">
+                <i class="fas fa-file-excel"></i> Export Excel
+            </a>
+        </div>
+    </div>
+
+    <div class="filter-card">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <input type="date" name="from" class="form-control" value="{{ from_date|default:'' }}">
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="to" class="form-control" value="{{ to_date|default:'' }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn-filter">Generate</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="profit-loss-grid">
+        <div class="pl-card">
+            <h4>Revenue</h4>
+            <div class="pl-row">
+                <span>Total Revenue:</span>
+                <strong>PKR {{ total_revenue|default:0|floatformat:2 }}</strong>
+            </div>
+        </div>
+        <div class="pl-card">
+            <h4>Expenses</h4>
+            {% for cat, amt in expenses_by_category %}
+            <div class="pl-row">
+                <span>{{ cat }}:</span>
+                <span>PKR {{ amt|floatformat:2 }}</span>
+            </div>
+            {% empty %}
+            <div class="pl-row">
+                <span>No expenses recorded</span>
+                <span>PKR 0.00</span>
+            </div>
+            {% endfor %}
+            <div class="pl-row total">
+                <span>Total Expenses:</span>
+                <strong>PKR {{ total_expenses|default:0|floatformat:2 }}</strong>
+            </div>
+        </div>
+        <div class="pl-card highlight">
+            <h4>Net Profit / Loss</h4>
+            <div class="pl-row">
+                <strong>{% if net_profit >= 0 %}Profit{% else %}Loss{% endif %}:</strong>
+                <span class="{% if net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    PKR {{ net_profit|default:0|floatformat:2 }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="plChart" height="120"></canvas>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const labels = {{ revenue_labels|default:'[]'|safe }};
+    const revenueData = {{ revenue_series|default:'[]'|safe }};
+    const expenseData = {{ expense_series|default:'[]'|safe }};
+    
+    if (labels.length > 0 && revenueData.length > 0) {
+        const ctx = document.getElementById('plChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: 'Revenue (PKR)', data: revenueData, backgroundColor: '#28a745', borderRadius: 6 },
+                    { label: 'Expenses (PKR)', data: expenseData, backgroundColor: '#dc3545', borderRadius: 6 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: PKR ${ctx.raw.toLocaleString()}` } },
+                    legend: { position: 'top' }
+                },
+                scales: { y: { beginAtZero: true, ticks: { callback: (v) => 'PKR ' + v.toLocaleString() } } }
+            }
+        });
+    } else {
+        // Hide canvas or show message if no data
+        document.getElementById('plChart').style.display = 'none';
+        const container = document.querySelector('.profit-loss-grid');
+        const msg = document.createElement('div');
+        msg.className = 'alert alert-info mt-3';
+        msg.innerHTML = 'No data available for the selected period. Try changing the date range.';
+        container.insertAdjacentElement('afterend', msg);
+    }
+</script>
+
+<style>
+.report-container { padding: 20px; }
+.report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+.filter-card { background: white; padding: 20px; border-radius: 15px; margin-bottom: 25px; }
+.btn-filter { background: #1F7D53; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; }
+.profit-loss-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 30px; }
+.pl-card { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+.pl-card.highlight { background: linear-gradient(135deg,#1F7D53,#166a46); color: white; }
+.pl-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+.pl-row.total { border-top: 2px solid #1F7D53; margin-top: 8px; padding-top: 12px; font-weight: bold; }
+.text-success { color: #28a745; }
+.text-danger { color: #dc3545; }
+.alert-info { background: #e0f2fe; border-left: 4px solid #0ea5e9; padding: 12px; border-radius: 8px; }
+@media (max-width: 900px) { .profit-loss-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}

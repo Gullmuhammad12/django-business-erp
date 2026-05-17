@@ -1,0 +1,730 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}User Details - {{ user_obj.username }}{% endblock %}
+
+{% block page_title %}User Profile{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}">Settings</a></li>
+<li class="breadcrumb-item"><a href="{% url 'user_management' %}">Users</a></li>
+<li class="breadcrumb-item active">{{ user_obj.get_full_name|default:user_obj.username }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="user-detail-container">
+    <!-- Profile Header -->
+    <div class="profile-header">
+        <div class="profile-cover"></div>
+        <div class="profile-info-wrapper">
+            <div class="profile-avatar">
+                <div class="avatar-initials">
+                    {{ user_obj.first_name|slice:":1"|default:user_obj.username|slice:":1"|upper }}
+                    {{ user_obj.last_name|slice:":1"|default:""|upper }}
+                </div>
+                <div class="avatar-status {{ user_obj.is_active|yesno:'active,inactive' }}"></div>
+            </div>
+            <div class="profile-details">
+                <h1>{{ user_obj.get_full_name|default:user_obj.username }}</h1>
+                <p class="username">@{{ user_obj.username }}</p>
+                <div class="profile-badges">
+                    <span class="role-badge role-{{ user_obj.profile.role|lower|cut:' ' }}">
+                        <i class="fas 
+                            {% if user_obj.profile.role == 'Admin' %}fa-crown
+                            {% elif user_obj.profile.role == 'Accounts User' %}fa-chart-line
+                            {% elif user_obj.profile.role == 'Data Entry User' %}fa-keyboard
+                            {% else %}fa-eye{% endif %}"></i>
+                        {{ user_obj.profile.role }}
+                    </span>
+                    <span class="status-badge {{ user_obj.is_active|yesno:'active,inactive' }}">
+                        <i class="fas {{ user_obj.is_active|yesno:'fa-check-circle,fa-ban' }}"></i>
+                        {{ user_obj.is_active|yesno:'Active,Inactive' }}
+                    </span>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <a href="{% url 'user_edit' user_obj.id %}" class="action-btn edit">
+                    <i class="fas fa-edit"></i> Edit Profile
+                </a>
+                <a href="{% url 'user_role_update' user_obj.id %}" class="action-btn role">
+                    <i class="fas fa-user-tag"></i> Change Role
+                </a>
+                {% if user_obj.is_active %}
+                <button class="action-btn deactivate toggle-status" data-user-id="{{ user_obj.id }}" data-status="deactivate">
+                    <i class="fas fa-ban"></i> Deactivate
+                </button>
+                {% else %}
+                <button class="action-btn activate toggle-status" data-user-id="{{ user_obj.id }}" data-status="activate">
+                    <i class="fas fa-check-circle"></i> Activate
+                </button>
+                {% endif %}
+                <a href="{% url 'user_delete' user_obj.id %}" class="action-btn delete" onclick="return confirm('Are you sure?')">
+                    <i class="fas fa-trash"></i> Delete
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">{{ user_stats.clients_created|default:"0" }}</span>
+                <span class="stat-label">Clients Created</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-file-invoice"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">{{ user_stats.invoices_created|default:"0" }}</span>
+                <span class="stat-label">Invoices Created</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">{{ user_stats.payments_recorded|default:"0" }}</span>
+                <span class="stat-label">Payments Recorded</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">{{ user_obj.date_joined|date:"Y" }}</span>
+                <span class="stat-label">Member Since</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Information Grid -->
+    <div class="info-grid">
+        <!-- Personal Information -->
+        <div class="info-card">
+            <div class="card-header-custom">
+                <i class="fas fa-user-circle"></i>
+                <h3>Personal Information</h3>
+            </div>
+            <div class="card-body-custom">
+                <div class="info-row">
+                    <div class="info-label">
+                        <i class="fas fa-user"></i> Full Name
+                    </div>
+                    <div class="info-value">{{ user_obj.get_full_name|default:"Not provided" }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">
+                        <i class="fas fa-id-badge"></i> Username
+                    </div>
+                    <div class="info-value">{{ user_obj.username }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">
+                        <i class="fas fa-envelope"></i> Email Address
+                    </div>
+                    <div class="info-value">
+                        <a href="mailto:{{ user_obj.email }}">{{ user_obj.email }}</a>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">
+                        <i class="fas fa-building"></i> Company
+                    </div>
+                    <div class="info-value">{{ user_obj.profile.company.name|default:"Not assigned" }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Information -->
+        <div class="info-card">
+            <div class="card-header-custom">
+                <i class="fas fa-shield-alt"></i>
+                <h3>Account Information</h3>
+            </div>
+            <div class="card-body-custom">
+                <div class="info-row">
+                    <div class="info-label">
+                        <i class="fas fa-calendar-plus"></i> Date Joined
+                    </div>
+                    <div class="info-value">{{ user_obj.date_joined|date:"F d, Y h:i A" }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">
+                        <i class="fas fa-clock"></i> Last Login
+                    </div>
+                    <div class="info-value">{{ user_obj.last_login|date:"F d, Y h:i A"|default:"Never" }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">
+                        <i class="fas fa-flag-checkered"></i> Account Age
+                    </div>
+                    <div class="info-value">{{ user_obj.date_joined|timesince }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">
+                        <i class="fas fa-user-shield"></i> Permission Level
+                    </div>
+                    <div class="info-value">
+                        {% if user_obj.profile.role == 'Admin' %}
+                            Full System Access
+                        {% elif user_obj.profile.role == 'Accounts User' %}
+                            Financial Management
+                        {% elif user_obj.profile.role == 'Data Entry User' %}
+                            Data Entry Access
+                        {% else %}
+                            Read-only Access
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="activity-card">
+        <div class="card-header-custom">
+            <i class="fas fa-history"></i>
+            <h3>Recent Activity</h3>
+            <span class="activity-count">{{ recent_activities|length }} activities</span>
+        </div>
+        <div class="card-body-custom p-0">
+            {% if recent_activities %}
+                <div class="activity-timeline">
+                    {% for activity in recent_activities %}
+                    <div class="activity-item">
+                        <div class="activity-icon {{ activity.type }}">
+                            <i class="fas 
+                                {% if activity.type == 'client' %}fa-user-plus
+                                {% elif activity.type == 'invoice' %}fa-file-invoice
+                                {% else %}fa-money-bill-wave{% endif %}"></i>
+                        </div>
+                        <div class="activity-content">
+                            <p>{{ activity.description }}</p>
+                            <span class="activity-time">
+                                <i class="far fa-clock"></i> {{ activity.date|timesince }} ago
+                            </span>
+                        </div>
+                        <div class="activity-badge {{ activity.type }}">
+                            {{ activity.type|title }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-activity">
+                    <i class="fas fa-inbox"></i>
+                    <p>No recent activities found</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.user-detail-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Profile Header */
+.profile-header {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 30px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+.profile-cover {
+    height: 120px;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    position: relative;
+}
+
+.profile-info-wrapper {
+    padding: 0 30px 30px 30px;
+    display: flex;
+    align-items: flex-end;
+    gap: 25px;
+    flex-wrap: wrap;
+    margin-top: -50px;
+}
+
+.profile-avatar {
+    position: relative;
+}
+
+.avatar-initials {
+    width: 100px;
+    height: 100px;
+    background: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--primary-color);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border: 4px solid white;
+}
+
+.avatar-status {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 3px solid white;
+}
+
+.avatar-status.active {
+    background: #28a745;
+}
+
+.avatar-status.inactive {
+    background: #dc3545;
+}
+
+.profile-details {
+    flex: 1;
+}
+
+.profile-details h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0 0 5px 0;
+    color: #1a1a1a;
+}
+
+.username {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.profile-badges {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 15px;
+    border-radius: 25px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.role-admin { background: linear-gradient(135deg, #dc3545, #c82333); color: white; }
+.role-accounts { background: linear-gradient(135deg, #17a2b8, #138496); color: white; }
+.role-dataentry { background: linear-gradient(135deg, #28a745, #20a73e); color: white; }
+.role-viewonly { background: linear-gradient(135deg, #6c757d, #5a6268); color: white; }
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 25px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge.active {
+    background: #e8f5e9;
+    color: #28a745;
+}
+
+.status-badge.inactive {
+    background: #fee;
+    color: #dc3545;
+}
+
+.profile-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.action-btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s;
+    border: none;
+    cursor: pointer;
+}
+
+.action-btn.edit {
+    background: #fff3e0;
+    color: #ffc107;
+}
+
+.action-btn.role {
+    background: #e8f5e9;
+    color: #28a745;
+}
+
+.action-btn.deactivate {
+    background: #f3e5f5;
+    color: #9c27b0;
+}
+
+.action-btn.activate {
+    background: #e8f5e9;
+    color: #28a745;
+}
+
+.action-btn.delete {
+    background: #fee;
+    color: #dc3545;
+}
+
+.action-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.95);
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    transition: all 0.3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: var(--primary-color);
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-value {
+    display: block;
+    font-size: 28px;
+    font-weight: 700;
+    color: #1a1a1a;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #666;
+}
+
+/* Info Grid */
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.info-card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.card-header-custom {
+    padding: 18px 20px;
+    background: #f8f9fa;
+    border-bottom: 2px solid var(--primary-color);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card-header-custom i {
+    font-size: 20px;
+    color: var(--primary-color);
+}
+
+.card-header-custom h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    flex: 1;
+}
+
+.activity-count {
+    font-size: 12px;
+    color: #666;
+    background: #e0e0e0;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.card-body-custom {
+    padding: 20px;
+}
+
+.info-row {
+    display: flex;
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    width: 140px;
+    font-size: 13px;
+    color: #666;
+}
+
+.info-label i {
+    width: 20px;
+    margin-right: 8px;
+    color: var(--primary-color);
+}
+
+.info-value {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+}
+
+.info-value a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.info-value a:hover {
+    text-decoration: underline;
+}
+
+/* Activity Card */
+.activity-card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.activity-timeline {
+    padding: 10px 0;
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    transition: all 0.3s;
+}
+
+.activity-item:hover {
+    background: #f8f9fa;
+    transform: translateX(5px);
+}
+
+.activity-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 16px;
+}
+
+.activity-icon.client { background: linear-gradient(135deg, #17a2b8, #138496); }
+.activity-icon.invoice { background: linear-gradient(135deg, #28a745, #20a73e); }
+.activity-icon.payment { background: linear-gradient(135deg, #ffc107, #e0a800); }
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-content p {
+    margin: 0 0 5px 0;
+    font-size: 14px;
+    color: #333;
+}
+
+.activity-time {
+    font-size: 11px;
+    color: #999;
+}
+
+.activity-time i {
+    margin-right: 4px;
+}
+
+.activity-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.activity-badge.client {
+    background: #e3f2fd;
+    color: #17a2b8;
+}
+
+.activity-badge.invoice {
+    background: #e8f5e9;
+    color: #28a745;
+}
+
+.activity-badge.payment {
+    background: #fff3e0;
+    color: #ffc107;
+}
+
+.empty-activity {
+    text-align: center;
+    padding: 60px;
+}
+
+.empty-activity i {
+    font-size: 48px;
+    color: #ccc;
+    margin-bottom: 15px;
+}
+
+.empty-activity p {
+    color: #999;
+    margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .user-detail-container {
+        padding: 15px;
+    }
+    
+    .profile-info-wrapper {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 0 20px 20px 20px;
+    }
+    
+    .profile-badges {
+        justify-content: center;
+    }
+    
+    .profile-actions {
+        justify-content: center;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .info-row {
+        flex-direction: column;
+    }
+    
+    .info-label {
+        width: 100%;
+        margin-bottom: 5px;
+    }
+    
+    .activity-item {
+        flex-wrap: wrap;
+    }
+    
+    .activity-badge {
+        margin-left: 55px;
+    }
+}
+</style>
+
+<script>
+document.querySelectorAll('.toggle-status').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const userId = this.dataset.userId;
+        const status = this.dataset.status;
+        const action = status === 'activate' ? 'activate' : 'deactivate';
+        
+        if (confirm(`Are you sure you want to ${action} this user?`)) {
+            fetch(`/settings/users/${userId}/toggle-status/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrf-token]').content,
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showToast(data.error, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('An error occurred', 'error');
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

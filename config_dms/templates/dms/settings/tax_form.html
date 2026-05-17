@@ -1,0 +1,604 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit Tax{% else %}Add Tax{% endif %} {% endblock %}
+
+{% block page_title %}{% if form.instance.pk %}Edit Tax Configuration{% else %}Add Tax Configuration{% endif %}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}">Settings</a></li>
+<li class="breadcrumb-item"><a href="{% url 'tax_configuration_list' %}">Taxes</a></li>
+<li class="breadcrumb-item active">{% if form.instance.pk %}Edit{% else %}Add{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-card">
+        <div class="form-header">
+            <i class="fas fa-percent"></i>
+            <h2>{% if form.instance.pk %}Edit Tax{% else %}Add New Tax{% endif %}</h2>
+            <p>Configure tax rates and rules for your organization</p>
+        </div>
+        
+        <form method="post" class="tax-form" id="taxForm" novalidate>
+            {% csrf_token %}
+            
+            <!-- Display non-field errors -->
+            {% if form.non_field_errors %}
+            <div class="alert-error">
+                {% for error in form.non_field_errors %}
+                    <i class="fas fa-exclamation-circle"></i> {{ error }}
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Tax Name -->
+            <div class="form-group">
+                <label for="{{ form.name.id_for_label }}">
+                    <i class="fas fa-tag"></i> Tax Name <span class="required">*</span>
+                </label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                    <div class="field-error">
+                        {% for error in form.name.errors %}
+                            <i class="fas fa-exclamation-circle"></i> {{ error }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <small class="help-text">Example: Sales Tax, GST, Income Tax, Withholding Tax</small>
+            </div>
+            
+            <!-- Description -->
+            <div class="form-group">
+                <label for="{{ form.description.id_for_label }}">
+                    <i class="fas fa-align-left"></i> Description
+                </label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <div class="field-error">
+                        {% for error in form.description.errors %}
+                            <i class="fas fa-exclamation-circle"></i> {{ error }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <small class="help-text">Optional brief description of this tax</small>
+            </div>
+            
+            <!-- Tax Type and Rate Row -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="{{ form.tax_type.id_for_label }}">
+                        <i class="fas fa-chart-line"></i> Tax Type <span class="required">*</span>
+                    </label>
+                    {{ form.tax_type }}
+                    {% if form.tax_type.errors %}
+                        <div class="field-error">
+                            {% for error in form.tax_type.errors %}
+                                <i class="fas fa-exclamation-circle"></i> {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="{{ form.rate.id_for_label }}">
+                        <i class="fas fa-calculator"></i> Rate <span class="required">*</span>
+                    </label>
+                    {{ form.rate }}
+                    {% if form.rate.errors %}
+                        <div class="field-error">
+                            {% for error in form.rate.errors %}
+                                <i class="fas fa-exclamation-circle"></i> {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <small class="help-text" id="rateHelp">Enter percentage (e.g., 5 for 5%)</small>
+                </div>
+            </div>
+            
+            <!-- Status and Deductible Row -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="{{ form.status.id_for_label }}">
+                        <i class="fas fa-toggle-on"></i> Status <span class="required">*</span>
+                    </label>
+                    {{ form.status }}
+                    {% if form.status.errors %}
+                        <div class="field-error">
+                            {% for error in form.status.errors %}
+                                <i class="fas fa-exclamation-circle"></i> {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group checkbox-group">
+                    <label class="checkbox-label">
+                        {{ form.is_deductible }}
+                        <span>
+                            <i class="fas fa-check-circle"></i>
+                            Is this tax deductible?
+                        </span>
+                    </label>
+                    {% if form.is_deductible.errors %}
+                        <div class="field-error">
+                            {% for error in form.is_deductible.errors %}
+                                <i class="fas fa-exclamation-circle"></i> {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <small class="help-text">Check if this tax can be deducted from payments</small>
+                </div>
+            </div>
+            
+            <!-- Important Note Box -->
+            <div class="info-box">
+                <i class="fas fa-info-circle"></i>
+                <div>
+                    <strong>Important Note:</strong>
+                    <p>Tax configurations will be applied to invoices and payments. Changes will affect future transactions only. Existing invoices will retain their calculated tax amounts.</p>
+                </div>
+            </div>
+            
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <a href="{% url 'tax_configuration_list' %}" class="btn-secondary">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    <i class="fas fa-save"></i> {% if form.instance.pk %}Update Tax{% else %}Save Tax{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Information Cards -->
+    <div class="info-cards">
+        <div class="info-card">
+            <h4><i class="fas fa-chart-line"></i> Percentage Tax</h4>
+            <p>Calculated as a percentage of the transaction amount.</p>
+            <div class="example">
+                <strong>Example:</strong> 5% Sales Tax on PKR 1,000 = PKR 50
+            </div>
+        </div>
+        
+        <div class="info-card">
+            <h4><i class="fas fa-calculator"></i> Fixed Tax</h4>
+            <p>Fixed amount applied to each transaction regardless of the amount.</p>
+            <div class="example">
+                <strong>Example:</strong> PKR 100 Fixed Tax on every invoice
+            </div>
+        </div>
+        
+        <div class="info-card">
+            <h4><i class="fas fa-shield-alt"></i> Deductible Tax</h4>
+            <p>Tax that can be deducted from payments or claimed as input tax.</p>
+            <div class="example">
+                <strong>Example:</strong> Income Tax deducted at source
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.form-container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.form-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 25px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+.form-header {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 30px;
+    text-align: center;
+}
+
+.form-header i {
+    font-size: 48px;
+    margin-bottom: 15px;
+}
+
+.form-header h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+.form-header p {
+    opacity: 0.9;
+    font-size: 14px;
+    margin: 0;
+}
+
+.tax-form {
+    padding: 30px;
+}
+
+.form-group {
+    margin-bottom: 25px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #333;
+    font-size: 14px;
+}
+
+.form-group label i {
+    color: var(--primary-color);
+    width: 20px;
+}
+
+.required {
+    color: #dc3545;
+}
+
+.form-group input, 
+.form-group select, 
+.form-group textarea {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 14px;
+    transition: all 0.3s;
+    font-family: inherit;
+}
+
+.form-group input:focus, 
+.form-group select:focus, 
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(31, 125, 83, 0.1);
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.field-error {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.field-error i {
+    margin-right: 4px;
+}
+
+.help-text {
+    display: block;
+    font-size: 12px;
+    color: #999;
+    margin-top: 5px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 0;
+}
+
+.checkbox-group {
+    margin-top: 0;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-weight: normal;
+    margin-bottom: 0;
+}
+
+.checkbox-label input {
+    width: auto;
+    cursor: pointer;
+}
+
+.checkbox-label span {
+    font-weight: 500;
+    color: #333;
+}
+
+.checkbox-label span i {
+    color: var(--primary-color);
+}
+
+.alert-error {
+    background: #fee;
+    color: #dc3545;
+    padding: 12px 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    border-left: 3px solid #dc3545;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.alert-error i {
+    font-size: 16px;
+}
+
+.info-box {
+    background: #e3f2fd;
+    border-left: 4px solid #17a2b8;
+    padding: 15px;
+    border-radius: 10px;
+    display: flex;
+    gap: 15px;
+    margin: 25px 0;
+}
+
+.info-box i {
+    font-size: 24px;
+    color: #17a2b8;
+}
+
+.info-box div {
+    flex: 1;
+}
+
+.info-box strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #0c5460;
+}
+
+.info-box p {
+    margin: 0;
+    font-size: 13px;
+    color: #0c5460;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e0e0e0;
+}
+
+.btn-secondary {
+    padding: 12px 25px;
+    background: #f0f0f0;
+    color: #666;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-secondary:hover {
+    background: #e0e0e0;
+    transform: translateY(-2px);
+}
+
+.btn-primary {
+    padding: 12px 30px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(31, 125, 83, 0.3);
+}
+
+.btn-primary:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.info-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.info-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border: 1px solid #e0e0e0;
+}
+
+.info-card h4 {
+    margin-bottom: 12px;
+    color: var(--primary-color);
+    font-size: 16px;
+}
+
+.info-card h4 i {
+    margin-right: 8px;
+}
+
+.info-card p {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+
+.info-card .example {
+    font-size: 12px;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 8px;
+    color: #333;
+}
+
+@media (max-width: 768px) {
+    .form-container {
+        padding: 15px;
+    }
+    
+    .tax-form {
+        padding: 20px;
+    }
+    
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    
+    .info-cards {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .form-header {
+        padding: 25px;
+    }
+    
+    .form-header h2 {
+        font-size: 20px;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .btn-secondary, .btn-primary {
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+// Get form elements
+const taxTypeSelect = document.getElementById('{{ form.tax_type.id_for_label }}');
+const rateInput = document.getElementById('{{ form.rate.id_for_label }}');
+const rateHelp = document.getElementById('rateHelp');
+const taxForm = document.getElementById('taxForm');
+const submitBtn = document.getElementById('submitBtn');
+
+// Update rate field based on tax type
+function updateRateField() {
+    if (!taxTypeSelect || !rateInput || !rateHelp) return;
+    
+    if (taxTypeSelect.value === 'PERCENTAGE') {
+        rateHelp.innerHTML = 'Enter percentage value (e.g., 5 for 5%)';
+        rateInput.placeholder = 'Enter percentage (e.g., 5)';
+        rateInput.step = '0.01';
+    } else if (taxTypeSelect.value === 'FIXED') {
+        rateHelp.innerHTML = 'Enter fixed amount in PKR (e.g., 100)';
+        rateInput.placeholder = 'Enter fixed amount (e.g., 100)';
+        rateInput.step = '0.01';
+    }
+}
+
+// Validate rate based on tax type
+function validateRate() {
+    if (!rateInput) return true;
+    
+    let value = parseFloat(rateInput.value);
+    
+    if (isNaN(value)) {
+        return true;
+    }
+    
+    if (taxTypeSelect && taxTypeSelect.value === 'PERCENTAGE') {
+        if (value > 100) {
+            rateInput.value = 100;
+            showToast('Percentage cannot exceed 100%', 'warning');
+            return false;
+        } else if (value < 0) {
+            rateInput.value = 0;
+            showToast('Rate cannot be negative', 'warning');
+            return false;
+        }
+    } else if (taxTypeSelect && taxTypeSelect.value === 'FIXED') {
+        if (value < 0) {
+            rateInput.value = 0;
+            showToast('Rate cannot be negative', 'warning');
+            return false;
+        }
+    }
+    
+    return true;
+}
+
+// Add event listeners
+if (taxTypeSelect) {
+    taxTypeSelect.addEventListener('change', updateRateField);
+    updateRateField();
+}
+
+if (rateInput) {
+    rateInput.addEventListener('blur', validateRate);
+    rateInput.addEventListener('input', function() {
+        if (this.value < 0) this.value = 0;
+    });
+}
+
+// Form submission with loading state
+if (taxForm) {
+    taxForm.addEventListener('submit', function(e) {
+        if (!validateRate()) {
+            e.preventDefault();
+            return false;
+        }
+        
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+        
+        // Enable button after 30 seconds in case of network issue
+        setTimeout(() => {
+            if (submitBtn.disabled) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Tax';
+            }
+        }, 30000);
+    });
+}
+
+// Auto-fill rate helper (optional)
+function setExampleRate() {
+    if (!rateInput || !taxTypeSelect) return;
+    
+    if (taxTypeSelect.value === 'PERCENTAGE') {
+        if (!rateInput.value || rateInput.value === '') {
+            rateInput.value = '5';
+        }
+    } else {
+        if (!rateInput.value || rateInput.value === '') {
+            rateInput.value = '100';
+        }
+    }
+}
+
+// Call on focus
+if (rateInput) {
+    rateInput.addEventListener('focus', setExampleRate);
+}
+</script>
+{% endblock %}

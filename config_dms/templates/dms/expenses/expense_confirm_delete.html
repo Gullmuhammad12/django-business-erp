@@ -1,0 +1,20 @@
+{% extends 'dms/base.html' %}
+
+{% block title %}Delete Expense{% endblock %}
+
+{% block content %}
+<div class="delete-container">
+    <div class="delete-card">
+        <i class="fas fa-exclamation-triangle fa-4x text-danger"></i>
+        <h2>Confirm Deletion</h2>
+        <p>Delete expense of <strong>PKR {{ expense.net_amount|floatformat:2 }}</strong> from <strong>{{ expense.date }}</strong>?</p>
+        <form method="post">
+            {% csrf_token %}
+            <div class="delete-actions">
+                <a href="{% url 'expense_detail' expense.id %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-danger">Yes, Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

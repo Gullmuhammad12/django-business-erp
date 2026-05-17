@@ -1,0 +1,471 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Welcome Section -->
+    <div class="welcome-card mb-4">
+        <div class="welcome-content">
+            <div>
+                <h2>Welcome back, {{ request.user.first_name|default:request.user.username }}!</h2>
+                <p class="text-muted mb-0">Here's what's happening with your business today.</p>
+            </div>
+            <div class="welcome-stats">
+                <div class="stat-badge">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>{{ today|date:"l, F j, Y" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards Row (6 cards) -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-info">
+                <h3>{{ total_clients }}</h3>
+                <p>Total Clients</p>
+                <span class="trend {% if client_growth >= 0 %}trend-up{% else %}trend-down{% endif %}">
+                    <i class="fas {% if client_growth >= 0 %}fa-arrow-up{% else %}fa-arrow-down{% endif %}"></i>
+                    {{ client_growth|floatformat:1 }}%
+                </span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-file-invoice"></i></div>
+            <div class="stat-info">
+                <h3>{{ total_invoices }}</h3>
+                <p>Total Invoices</p>
+                <span class="trend {% if invoice_growth >= 0 %}trend-up{% else %}trend-down{% endif %}">
+                    <i class="fas {% if invoice_growth >= 0 %}fa-arrow-up{% else %}fa-arrow-down{% endif %}"></i>
+                    {{ invoice_growth|floatformat:1 }}%
+                </span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="stat-info">
+                <h3>PKR {{ total_revenue|floatformat:0 }}</h3>
+                <p>Total Revenue</p>
+                <span class="trend {% if revenue_growth >= 0 %}trend-up{% else %}trend-down{% endif %}">
+                    <i class="fas {% if revenue_growth >= 0 %}fa-arrow-up{% else %}fa-arrow-down{% endif %}"></i>
+                    {{ revenue_growth|floatformat:1 }}%
+                </span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-boxes"></i></div>
+            <div class="stat-info">
+                <h3>{{ low_stock_items }}</h3>
+                <p>Low Stock Items</p>
+                {% if low_stock_items > 0 %}
+                <span class="trend trend-down">Needs attention</span>
+                {% else %}
+                <span class="trend trend-up">All good</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-shopping-cart"></i></div>
+            <div class="stat-info">
+                <h3>{{ total_pos }}</h3>
+                <p>Purchase Orders</p>
+                <h6 class="mb-0 mt-1">PKR {{ total_po_amount|floatformat:0 }}</h6>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-truck"></i></div>
+            <div class="stat-info">
+                <h3>{{ total_dcs }}</h3>
+                <p>Delivery Challans</p>
+                <h6 class="mb-0 mt-1">PKR {{ total_dc_amount|floatformat:0 }}</h6>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advanced Charts Row -->
+    <div class="charts-row">
+        <div class="chart-card wide">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-chart-line me-2"></i> Revenue vs PO Amount (Last 12 Months)</h5>
+            </div>
+            <div class="chart-body">
+                <canvas id="revenuePOChart" height="300"></canvas>
+            </div>
+        </div>
+        <div class="chart-card wide">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-chart-bar me-2"></i> Monthly Delivery Challans Issued</h5>
+            </div>
+            <div class="chart-body">
+                <canvas id="dcMonthlyChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Data & Alerts Row -->
+    <div class="data-row">
+        <div class="data-card">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-file-invoice me-2"></i> Recent Invoices</h5>
+                <a href="{% url 'invoice_list' %}" class="btn-link">View All →</a>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Invoice #</th><th>Client</th><th>Date</th><th>Amount</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in recent_invoices %}
+                        <tr>
+                            <td><a href="{% url 'invoice_detail' inv.id %}" class="text-primary">{{ inv.invoice_number }}</a></td>
+                            <td>{{ inv.client.name }}</td>
+                            <td>{{ inv.invoice_date|date:"Y-m-d" }}</td>
+                            <td>PKR {{ inv.net_amount|floatformat:2 }}</td>
+                            <td>{% if inv.payments.exists %}<span class="badge-paid">Paid</span>{% else %}<span class="badge-unpaid">Unpaid</span>{% endif %}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted">No invoices yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="data-card">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-money-bill-wave me-2"></i> Recent Payments</h5>
+                <a href="{% url 'client_payment_list' %}" class="btn-link">View All →</a>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Ref #</th><th>Client</th><th>Date</th><th>Amount</th><th>Mode</th></tr></thead>
+                    <tbody>
+                        {% for pay in recent_payments %}
+                        <tr>
+                            <td>{{ pay.reference_number|default:"-" }}</td>
+                            <td>{{ pay.client.name }}</td>
+                            <td>{{ pay.payment_date|date:"Y-m-d" }}</td>
+                            <td>PKR {{ pay.net_amount_received|floatformat:2 }}</td>
+                            <td><span class="badge-mode">{{ pay.get_payment_mode_display }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <td><td colspan="5" class="text-center text-muted">No payments recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock & Activities -->
+    <div class="data-row">
+        <div class="data-card">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-exclamation-triangle me-2"></i> Low Stock Alerts</h5>
+                <a href="{% url 'item_list' %}?low_stock=yes" class="btn-link">Manage →</a>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Item</th><th>Current Stock</th><th>Min Level</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for item in low_stock_items_list %}
+                        <tr class="warning-row">
+                            <td>{{ item.item_name }}</td>
+                            <td>{{ item.stock_quantity }} {{ item.unit }}</td>
+                            <td>{{ item.min_stock_level }} {{ item.unit }}</td>
+                            <td><span class="badge-danger">Low Stock</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted">All items have sufficient stock.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="data-card">
+            <div class="card-header-custom">
+                <h5><i class="fas fa-clock me-2"></i> Recent Activity</h5>
+            </div>
+            <div class="activity-list">
+                {% for act in recent_activities|slice:":8" %}
+                <div class="activity-item">
+                    <div class="activity-icon {{ act.color }}">
+                        <i class="fas {{ act.icon }}"></i>
+                    </div>
+                    <div class="activity-details">
+                        <p class="mb-0">{{ act.description|safe }}</p>
+                        <small class="text-muted">{{ act.created_at|timesince }} ago</small>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center text-muted py-4">No recent activity</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <div class="card-header-custom">
+            <h5><i class="fas fa-bolt me-2"></i> Quick Actions</h5>
+        </div>
+        <div class="actions-grid">
+            <a href="{% url 'client_create' %}" class="action-btn"><i class="fas fa-user-plus"></i><span>Add Client</span></a>
+            <a href="{% url 'invoice_create' %}" class="action-btn"><i class="fas fa-file-invoice"></i><span>New Invoice</span></a>
+            <a href="{% url 'client_payment_create' %}" class="action-btn"><i class="fas fa-money-bill"></i><span>Record Payment</span></a>
+            <a href="{% url 'purchase_order_create' %}" class="action-btn"><i class="fas fa-shopping-cart"></i><span>Create PO</span></a>
+            <a href="{% url 'expense_create' %}" class="action-btn"><i class="fas fa-receipt"></i><span>Add Expense</span></a>
+            <a href="{% url 'item_create' %}" class="action-btn"><i class="fas fa-box"></i><span>Add Item</span></a>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Same as previous dashboard styles – only minor additions for stat cards */
+.dashboard-wrapper { padding: 0 0 20px 0; }
+.welcome-card {
+    background: linear-gradient(135deg, #1F7D53 0%, #27391C 100%);
+    border-radius: 24px;
+    padding: 1.5rem 2rem;
+    color: white;
+    box-shadow: 0 8px 20px rgba(31,125,83,0.2);
+}
+.welcome-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.welcome-content h2 { font-size: 1.8rem; font-weight: 600; margin-bottom: 0.25rem; }
+.welcome-content p { color: rgba(255,255,255,0.8); }
+.welcome-stats .stat-badge { background: rgba(255,255,255,0.2); padding: 0.5rem 1rem; border-radius: 40px; font-size: 0.9rem; }
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1.2rem;
+    margin-bottom: 2rem;
+}
+@media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 768px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .stats-grid { grid-template-columns: 1fr; } }
+
+.stat-card {
+    background: white;
+    border-radius: 20px;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #1F7D53, #166a46);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.6rem;
+}
+.stat-info { flex: 1; }
+.stat-info h3 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0; color: #1e293b; }
+.stat-info p { color: #64748b; margin-bottom: 0; font-size: 0.8rem; }
+.trend { font-size: 0.7rem; font-weight: 600; }
+.trend-up { color: #10b981; }
+.trend-down { color: #ef4444; }
+
+.charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+@media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
+
+.chart-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+.card-header-custom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #eef2f6;
+}
+.card-header-custom h5 { margin: 0; font-weight: 600; color: #1F7D53; }
+.btn-link { color: #1F7D53; text-decoration: none; font-size: 0.85rem; }
+.btn-link:hover { text-decoration: underline; }
+.chart-body { padding: 1rem; }
+
+.data-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+@media (max-width: 768px) { .data-row { grid-template-columns: 1fr; } }
+
+.data-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th, .data-table td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #edf2f7; }
+.data-table th { background: #f8fafc; font-weight: 600; color: #1e293b; }
+.data-table a { color: #1F7D53; text-decoration: none; }
+.data-table a:hover { text-decoration: underline; }
+.badge-paid, .badge-unpaid, .badge-mode, .badge-danger {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 30px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.badge-paid { background: #d1fae5; color: #065f46; }
+.badge-unpaid { background: #fee2e2; color: #991b1b; }
+.badge-mode { background: #e0f2fe; color: #0369a1; }
+.badge-danger { background: #fee2e2; color: #dc2626; }
+.warning-row { background: #fffbeb; }
+
+.activity-list { max-height: 380px; overflow-y: auto; }
+.activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid #f0f2f5;
+    transition: background 0.2s;
+}
+.activity-item:hover { background: #fafcff; }
+.activity-icon {
+    width: 35px;
+    height: 35px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    color: white;
+}
+.activity-icon.success { background: #10b981; }
+.activity-icon.info { background: #3b82f6; }
+.activity-icon.primary { background: #1F7D53; }
+.activity-icon.warning { background: #f59e0b; }
+.activity-details p { font-size: 0.9rem; margin-bottom: 0; }
+.activity-details small { font-size: 0.7rem; }
+
+.quick-actions {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    overflow: hidden;
+}
+.actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.5rem;
+    padding: 1rem 1.5rem 1.5rem;
+}
+.action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    background: #f8fafc;
+    border-radius: 16px;
+    text-decoration: none;
+    color: #1F7D53;
+    transition: all 0.2s;
+    text-align: center;
+}
+.action-btn i { font-size: 1.5rem; }
+.action-btn span { font-size: 0.8rem; font-weight: 500; }
+.action-btn:hover {
+    background: #1F7D53;
+    color: white;
+    transform: translateY(-3px);
+}
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Chart 1: Revenue vs PO Amount (Line + Bar combo)
+        const ctx1 = document.getElementById('revenuePOChart').getContext('2d');
+        new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: {{ revenue_labels|safe }},
+                datasets: [
+                    {
+                        label: 'Revenue (PKR)',
+                        data: {{ revenue_data|safe }},
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40,167,69,0.05)',
+                        fill: true,
+                        tension: 0.3,
+                        yAxisID: 'y',
+                    },
+                    {
+                        label: 'PO Amount (PKR)',
+                        data: {{ po_monthly_amounts|safe }},
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245,158,11,0.05)',
+                        fill: true,
+                        tension: 0.3,
+                        yAxisID: 'y',
+                        borderDash: [5, 5],
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: PKR ${ctx.raw.toLocaleString()}` } } },
+                scales: { y: { beginAtZero: true, ticks: { callback: (v) => 'PKR ' + v.toLocaleString() } } }
+            }
+        });
+
+        // Chart 2: Monthly Delivery Challans Issued (Bar)
+        const ctx2 = document.getElementById('dcMonthlyChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: {{ po_monthly_labels|safe }},
+                datasets: [{
+                    label: 'Number of Delivery Challans',
+                    data: {{ dc_monthly_counts|safe }},
+                    backgroundColor: '#1F7D53',
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.raw} DC(s) issued` } } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } } }
+            }
+        });
+    });
+</script>
+{% endblock %}

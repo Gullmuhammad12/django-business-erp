@@ -1,0 +1,93 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit Item{% else %}Add Item{% endif %}{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Edit Item{% else %}Add New Item{% endif %}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'item_list' %}">Items</a></li>
+<li class="breadcrumb-item active">{% if form.instance.pk %}Edit{% else %}Add{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-card">
+        <div class="form-header">
+            <i class="fas fa-boxes"></i>
+            <h2>{% if form.instance.pk %}Edit Item{% else %}Add New Item{% endif %}</h2>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Item Name <span class="required">*</span></label>
+                    {{ form.item_name }}
+                </div>
+                <div class="form-group">
+                    <label>Tender Item Number</label>
+                    {{ form.tender_item_number }}
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Brand</label>
+                    {{ form.brand }}
+                </div>
+                <div class="form-group">
+                    <label>Unit</label>
+                    {{ form.unit }}
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Rate per Unit (PKR)</label>
+                    {{ form.rate_per_unit }}
+                </div>
+                <div class="form-group">
+                    <label>Stock Quantity</label>
+                    {{ form.stock_quantity }}
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Min Stock Level</label>
+                    {{ form.min_stock_level }}
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    {{ form.is_active }}
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                {{ form.description }}
+            </div>
+            <div class="form-actions">
+                <a href="{% url 'item_list' %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">Save Item</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-container { max-width: 800px; margin: 0 auto; }
+.form-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 5px 20px rgba(0,0,0,0.08); }
+.form-header { background: linear-gradient(135deg, #1F7D53, #27391C); color: white; padding: 30px; text-align: center; }
+.form-header i { font-size: 48px; margin-bottom: 15px; }
+.form-header h2 { font-size: 24px; margin: 0; }
+form { padding: 30px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 14px; }
+.required { color: #dc3545; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 15px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; }
+.btn-primary { background: #1F7D53; color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+.btn-primary:hover { background: #166a46; transform: translateY(-2px); }
+.btn-secondary { background: #f0f0f0; color: #666; padding: 12px 25px; border-radius: 8px; text-decoration: none; transition: 0.3s; display: inline-block; }
+.btn-secondary:hover { background: #e0e0e0; }
+@media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } form { padding: 20px; } }
+</style>
+{% endblock %}

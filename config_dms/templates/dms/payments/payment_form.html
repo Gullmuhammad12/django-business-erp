@@ -1,0 +1,152 @@
+{% extends 'dms/base.html' %}
+
+{% block title %}{% if form.instance.pk %}Edit Payment{% else %}New Payment{% endif %}{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Edit Payment{% else %}Record Payment{% endif %}{% endblock %}
+
+{% block content %}
+<div class="payment-form-container">
+    <div class="form-card">
+        <div class="form-header">
+            <i class="fas fa-money-bill-wave"></i>
+            <h2>{% if form.instance.pk %}Edit Payment{% else %}Record Payment{% endif %}</h2>
+            <p>Enter payment details below</p>
+        </div>
+        <form method="post" enctype="multipart/form-data" id="paymentForm">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+            <div class="form-row">
+                <div class="form-group">{{ form.client.label_tag }}{{ form.client }}{{ form.client.errors }}</div>
+                <div class="form-group">{{ form.invoice.label_tag }}{{ form.invoice }}{{ form.invoice.errors }}</div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">{{ form.amount_received.label_tag }}{{ form.amount_received }}{{ form.amount_received.errors }}</div>
+                <div class="form-group">{{ form.deduction_rate.label_tag }}{{ form.deduction_rate }}{{ form.deduction_rate.errors }}</div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">{{ form.deduction_amount.label_tag }}{{ form.deduction_amount }}{{ form.deduction_amount.errors }}</div>
+                <div class="form-group">{{ form.net_amount_received.label_tag }}{{ form.net_amount_received }}{{ form.net_amount_received.errors }}</div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">{{ form.payment_date.label_tag }}{{ form.payment_date }}</div>
+                <div class="form-group">{{ form.payment_mode.label_tag }}{{ form.payment_mode }}</div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">{{ form.cheque_number.label_tag }}{{ form.cheque_number }}</div>
+                <div class="form-group">{{ form.reference_number.label_tag }}{{ form.reference_number }}</div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">{{ form.bank_details.label_tag }}{{ form.bank_details }}</div>
+                <div class="form-group">{{ form.receipt_image.label_tag }}{{ form.receipt_image }}</div>
+            </div>
+
+            {% if form.instance.receipt_image %}
+            <div class="form-group">
+                <label>Current Receipt:</label><br>
+                <img src="{{ form.instance.receipt_image.url }}" class="current-image">
+            </div>
+            {% endif %}
+
+            <div class="form-row">
+                <div class="form-group">{{ form.receiving_date.label_tag }}{{ form.receiving_date }}</div>
+                <div class="form-group">{{ form.deposit_date.label_tag }}{{ form.deposit_date }}</div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{% url 'client_payment_list' %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">{% if form.instance.pk %}Update Payment{% else %}Save Payment{% endif %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.payment-form-container { max-width: 900px; margin: 0 auto; }
+.form-card { background: white; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 25px rgba(0,0,0,0.08); }
+.form-header { background: linear-gradient(135deg, #1F7D53, #27391C); color: white; padding: 30px; text-align: center; }
+form { padding: 30px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; font-weight: 600; margin-bottom: 8px; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 10px; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #1F7D53; outline: none; box-shadow: 0 0 0 3px rgba(31,125,83,0.1); }
+.alert { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 12px; margin-bottom: 20px; }
+.current-image { max-width: 200px; border-radius: 8px; margin-top: 8px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 15px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; }
+.btn-primary { background: #1F7D53; color: white; border: none; padding: 12px 28px; border-radius: 10px; cursor: pointer; }
+.btn-secondary { background: #f1f5f9; color: #475569; padding: 12px 25px; border-radius: 10px; text-decoration: none; }
+@media (max-width:768px){ .form-row { grid-template-columns:1fr; } }
+</style>
+
+<script>
+    // Auto‑calculation of deduction and net amount
+    const amountInput = document.getElementById('id_amount_received');
+    const rateInput = document.getElementById('id_deduction_rate');
+    const deductionInput = document.getElementById('id_deduction_amount');
+    const netInput = document.getElementById('id_net_amount_received');
+
+    function updateCalculations() {
+        let amount = parseFloat(amountInput?.value) || 0;
+        let rate = parseFloat(rateInput?.value) || 0;
+        let deduction = (amount * rate) / 100;
+        if (deductionInput) deductionInput.value = deduction.toFixed(2);
+        if (netInput) netInput.value = (amount - deduction).toFixed(2);
+    }
+    if (amountInput) amountInput.addEventListener('input', updateCalculations);
+    if (rateInput) rateInput.addEventListener('input', updateCalculations);
+    updateCalculations();
+
+    // Dynamic invoice loading
+    const clientSelect = document.getElementById('id_client');
+    const invoiceSelect = document.getElementById('id_invoice');
+
+    async function loadInvoices(clientId) {
+        if (!clientId) {
+            invoiceSelect.innerHTML = '<option value="">---------</option>';
+            return;
+        }
+        try {
+            const response = await fetch(`/api/client-invoices/?client_id=${clientId}`);
+            const data = await response.json();
+            invoiceSelect.innerHTML = '<option value="">---------</option>';
+            data.forEach(inv => {
+                invoiceSelect.innerHTML += `<option value="${inv.id}">${inv.invoice_number} - PKR ${inv.net_amount}</option>`;
+            });
+            // Preselect current invoice when editing
+            const currentInvoiceId = "{{ form.instance.invoice.id|default:'' }}";
+            if (currentInvoiceId) invoiceSelect.value = currentInvoiceId;
+        } catch (error) { console.error(error); }
+    }
+
+    if (clientSelect) {
+        clientSelect.addEventListener('change', () => loadInvoices(clientSelect.value));
+        if (clientSelect.value) loadInvoices(clientSelect.value);
+    }
+
+    // File preview
+    const fileInput = document.getElementById('id_receipt_image');
+    if (fileInput) {
+        fileInput.addEventListener('change', function(e) {
+            const previewContainer = this.parentNode.querySelector('.file-preview');
+            if (previewContainer) previewContainer.remove();
+            const div = document.createElement('div');
+            div.className = 'file-preview';
+            if (this.files && this.files[0]) {
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(this.files[0]);
+                img.style.maxWidth = '200px';
+                img.style.borderRadius = '8px';
+                img.style.marginTop = '8px';
+                div.appendChild(img);
+                this.parentNode.appendChild(div);
+            }
+        });
+    }
+</script>
+{% endblock %}

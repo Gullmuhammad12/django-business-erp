@@ -1,0 +1,18 @@
+{% extends 'dms/base.html' %}
+
+{% block title %}Delete Bank Account{% endblock %}
+
+{% block content %}
+<div class="delete-container">
+    <div class="delete-card">
+        <i class="fas fa-exclamation-triangle fa-4x text-danger"></i>
+        <h2>Confirm Deletion</h2>
+        <p>Delete bank account <strong>{{ object.bank_name }} - {{ object.account_number }}</strong>?</p>
+        <form method="post">
+            {% csrf_token %}
+            <div class="delete-actions"><a href="{% url 'bank_account_list' %}" class="btn-secondary">Cancel</a><button type="submit" class="btn-danger">Yes, Delete</button></div>
+        </form>
+    </div>
+</div>
+<style>/* reuse delete styles */</style>
+{% endblock %}

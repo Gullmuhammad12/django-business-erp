@@ -1,0 +1,381 @@
+{% load static %}
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h3><i class="fas fa-chart-line"></i> <span>DMS System</span></h3>
+        <span><span>DATA MANAGEMENT SYSTEM</span></span>
+    </div>
+    
+    <div class="sidebar-menu p-3">
+        <ul class="nav flex-column">
+            <!-- Dashboard - All Roles -->
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+                    <i class="fas fa-tachometer-alt me-2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            
+            {% with role=request.user.profile.role %}
+            
+            <!-- CLIENTS - Data Entry, Accounts, Admin can view/create -->
+            {% if role != 'View-only User' %}
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#clientsMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-users me-2"></i>
+                    <span>Clients</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="clientsMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'client_list' %}">
+                                <i class="fas fa-list me-2"></i> All Clients
+                            </a>
+                        </li>
+                        {% if role == 'Data Entry User' or role == 'Admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'client_create' %}">
+                                <i class="fas fa-plus me-2"></i> Add Client
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </li>
+            {% endif %}
+            
+            <!-- INVENTORY - Data Entry only -->
+            {% if role == 'Data Entry User' or role == 'Admin' %}
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#inventoryMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-boxes me-2"></i>
+                    <span>Inventory</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="inventoryMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'item_list' %}">
+                                <i class="fas fa-cubes me-2"></i> Items
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'item_create' %}">
+                                <i class="fas fa-plus me-2"></i> Add Item
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'stock_movement_list' %}">
+                                <i class="fas fa-exchange-alt me-2"></i> Stock Movements
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            {% endif %}
+            
+            <!-- PURCHASE ORDERS - Data Entry only -->
+            {% if role == 'Data Entry User' or role == 'Admin' %}
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#poMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-shopping-cart me-2"></i>
+                    <span>Purchase Orders</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="poMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'purchase_order_list' %}">
+                                <i class="fas fa-list me-2"></i> All POs
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'purchase_order_create' %}">
+                                <i class="fas fa-plus me-2"></i> Create PO
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            
+            <!-- DELIVERY CHALLANS - Data Entry only -->
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#dcMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-truck me-2"></i>
+                    <span>Delivery Challans</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="dcMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'delivery_challan_list' %}">
+                                <i class="fas fa-list me-2"></i> All DCs
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'delivery_challan_create' %}">
+                                <i class="fas fa-plus me-2"></i> Create DC
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            {% endif %}
+            
+            <!-- INVOICES - All roles can view -->
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#invoiceMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-file-invoice me-2"></i>
+                    <span>Invoices</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="invoiceMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'invoice_list' %}">
+                                <i class="fas fa-list me-2"></i> All Invoices
+                            </a>
+                        </li>
+                        {% if role == 'Data Entry User' or role == 'Accounts User' or role == 'Admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'invoice_create' %}">
+                                <i class="fas fa-plus me-2"></i> Create Invoice
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </li>
+            
+            <!-- PAYMENTS - Accounts only -->
+            {% if role == 'Accounts User' or role == 'Admin' %}
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#paymentMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-money-bill-wave me-2"></i>
+                    <span>Payments</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="paymentMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'client_payment_list' %}">
+                                <i class="fas fa-list me-2"></i> All Payments
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'client_payment_create' %}">
+                                <i class="fas fa-plus me-2"></i> Record Payment
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'cheque_list' %}">
+                                <i class="fas fa-money-check me-2"></i> Cheques
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            
+            <!-- EXPENSES - Accounts only -->
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#expenseMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-receipt me-2"></i>
+                    <span>Expenses</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="expenseMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'expense_list' %}">
+                                <i class="fas fa-list me-2"></i> All Expenses
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'expense_create' %}">
+                                <i class="fas fa-plus me-2"></i> Add Expense
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            
+            <!-- LEDGERS - Accounts only -->
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#ledgerMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-book me-2"></i>
+                    <span>Ledgers</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="ledgerMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'bank_ledger_list' %}">
+                                <i class="fas fa-university me-2"></i> Bank Ledger
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'cash_ledger_list' %}">
+                                <i class="fas fa-money-bill me-2"></i> Cash Ledger
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            {% endif %}
+            
+            <!-- BANK ACCOUNTS - Accounts only -->
+            {% if role == 'Accounts User' or role == 'Admin' %}
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="{% url 'bank_account_list' %}">
+                    <i class="fas fa-landmark me-2"></i>
+                    <span>Bank Accounts</span>
+                </a>
+            </li>
+            {% endif %}
+            
+            <!-- REPORTS - Accounts only -->
+            {% if role == 'Accounts User' or role == 'Admin' %}
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#reportsMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    <span>Reports</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="reportsMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'reports_dashboard' %}">
+                                <i class="fas fa-chart-pie me-2"></i> Analytics Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'client_report' %}">
+                                <i class="fas fa-users me-2"></i> Client Report
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'invoice_report' %}">
+                                <i class="fas fa-file-invoice me-2"></i> Invoice Report
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'payment_report' %}">
+                                <i class="fas fa-hand-holding-usd me-2"></i> Payment Report
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'expense_report' %}">
+                                <i class="fas fa-receipt me-2"></i> Expense Report
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'po_report' %}">
+                                <i class="fas fa-shopping-cart me-2"></i> Purchase Order Report
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'profit_loss_report' %}">
+                                <i class="fas fa-chart-line me-2"></i> Profit & Loss
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            {% endif %}
+            
+            <!-- SETTINGS - Admin only -->
+            {% if role == 'Admin' %}
+            <li class="nav-item mb-2">
+                <a class="nav-link text-white" href="#settingsMenu" data-bs-toggle="collapse" role="button">
+                    <i class="fas fa-cog me-2"></i>
+                    <span>Settings</span>
+                    <i class="fas fa-chevron-down float-end"></i>
+                </a>
+                <div class="collapse" id="settingsMenu">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'settings_dashboard' %}">
+                                <i class="fas fa-sliders-h me-2"></i> System Settings
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'company_list' %}">
+                                <i class="fas fa-building me-2"></i> Companies
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'user_management' %}">
+                                <i class="fas fa-users-cog me-2"></i> Users
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50" href="{% url 'tax_configuration_list' %}">
+                                <i class="fas fa-percent me-2"></i> Tax Configurations
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            {% endif %}
+            
+            {% endwith %}
+        </ul>
+    </div>
+</div>
+
+<style>
+    .sidebar-menu .nav-link {
+        padding: 10px 15px;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+    
+    .sidebar-menu .nav-link:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateX(5px);
+    }
+    
+    .sidebar-menu .nav-link.active {
+        background: var(--primary-color);
+        color: white !important;
+    }
+    
+    .sidebar-menu .collapse .nav-link {
+        padding: 8px 15px 8px 35px;
+        font-size: 0.9rem;
+    }
+    
+    .sidebar-menu .collapse .nav-link:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .sidebar.collapsed .sidebar-menu span,
+    .sidebar.collapsed .sidebar-footer {
+        display: none;
+    }
+    
+    .sidebar.collapsed .nav-link i {
+        margin-right: 0 !important;
+    }
+    
+    .sidebar.collapsed .nav-link {
+        text-align: center;
+        padding: 10px;
+    }
+    
+    .sidebar.collapsed .float-end {
+        display: none;
+    }
+    
+    .sidebar.collapsed .collapse {
+        display: none !important;
+    }
+    
+    /* Mobile styles */
+    @media (max-width: 768px) {
+        .sidebar-footer {
+            position: relative !important;
+            margin-top: 20px;
+        }
+    }
+</style>

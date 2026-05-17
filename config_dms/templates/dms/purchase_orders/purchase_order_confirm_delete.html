@@ -1,0 +1,24 @@
+{% extends 'dms/base.html' %}
+{% block title %}Delete PO{% endblock %}
+{% block content %}
+<div class="delete-container">
+    <div class="delete-card">
+        <i class="fas fa-exclamation-triangle fa-4x text-danger"></i>
+        <h2>Confirm Deletion</h2>
+        <p>Are you sure you want to delete Purchase Order <strong>{{ purchaseorder.po_number }}</strong>?</p>
+        <p class="text-muted">This action cannot be undone.</p>
+        <form method="post">
+            {% csrf_token %}
+            <div class="delete-actions">
+                <a href="{% url 'purchase_order_list' %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-danger">Yes, Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+<style>
+.delete-container { display: flex; justify-content: center; align-items: center; min-height: 60vh; }
+.delete-card { background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 500px; }
+.delete-actions { display: flex; gap: 15px; justify-content: center; margin-top: 25px; }
+</style>
+{% endblock %}

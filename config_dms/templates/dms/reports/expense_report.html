@@ -1,0 +1,110 @@
+{% extends 'dms/base.html' %}
+
+{% block title %}Expense Report{% endblock %}
+{% block page_title %}Expense Report{% endblock %}
+
+{% block content %}
+<div class="report-container">
+    <div class="report-header">
+        <h3><i class="fas fa-receipt"></i> Expense Summary</h3>
+        <a href="{% url 'export_expenses' %}" class="btn btn-success"><i class="fas fa-file-excel"></i> Export Excel</a>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card"><div><h3>{{ total_expenses|default:0 }}</h3><p>Total Transactions</p></div></div>
+        <div class="stat-card"><div><h3>PKR {{ total_amount|default:0|floatformat:0 }}</h3><p>Total Amount</p></div></div>
+        <div class="stat-card"><div><h3>PKR {{ avg_expense|default:0|floatformat:0 }}</h3><p>Average</p></div></div>
+    </div>
+
+    <div class="filter-card">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <select name="type" class="form-select">
+                    <option value="">All Types</option>
+                    {% for value, label in types %}
+                    <option value="{{ value }}" {% if type == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="from" class="form-control" value="{{ from_date|default:'' }}">
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="to" class="form-control" value="{{ to_date|default:'' }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn-filter">Apply</button>
+            </div>
+        </form>
+    </div>
+
+    <canvas id="expenseChart" height="100"></canvas>
+
+    <div class="table-container mt-3">
+        <table class="data-table">
+            <thead>
+                <tr><th>Date</th><th>Type</th><th>Description</th><th>Gross (PKR)</th><th>Tax %</th><th>Net (PKR)</th></tr>
+            </thead>
+            <tbody>
+                {% for e in expenses %}
+                <tr>
+                    <td>{{ e.date|date:"Y-m-d" }}</td>
+                    <td>{{ e.get_expense_type_display }}</td>
+                    <td>{{ e.description|truncatechars:50|default:"-" }}</td>
+                    <td>{{ e.gross_amount|floatformat:2 }}</td>
+                    <td>{{ e.tax_rate|default:0 }}%</td>
+                    <td>{{ e.net_amount|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center">No expenses found. <a href="{% url 'expense_create' %}">Add one</a></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% include 'dms/includes/pagination.html' %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const labels = {{ months|default:'[]'|safe }};
+    const data = {{ monthly_data|default:'[]'|safe }};
+    const ctx = document.getElementById('expenseChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Monthly Expenses (PKR)',
+                data: data,
+                borderColor: '#dc3545',
+                backgroundColor: 'rgba(220,53,69,0.05)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { tooltip: { callbacks: { label: (ctx) => `PKR ${ctx.raw.toLocaleString()}` } } },
+            scales: { y: { beginAtZero: true, ticks: { callback: (v) => 'PKR ' + v.toLocaleString() } } }
+        }
+    });
+</script>
+
+<style>
+/* reuse styles from client_report (or copy from previous answer) */
+.report-container { padding: 20px; }
+.report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+.stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; margin-bottom: 25px; }
+.stat-card { background: white; border-radius: 16px; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+.stat-card h3 { margin: 0 0 5px; font-size: 1.5rem; }
+.filter-card { background: white; padding: 20px; border-radius: 15px; margin-bottom: 25px; }
+.btn-filter { background: #1F7D53; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; }
+.table-container { background: white; border-radius: 15px; overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+.data-table th { background: #f8f9fa; font-weight: 600; }
+.text-center { text-align: center; }
+@media (max-width:768px){ .stats-row { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}

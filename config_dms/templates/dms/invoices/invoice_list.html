@@ -1,0 +1,158 @@
+{% extends 'dms/base.html' %}
+{% load static %}
+
+{% block title %}Invoices{% endblock %}
+{% block page_title %}Invoice Management{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Invoices</li>
+{% endblock %}
+
+{% block content %}
+<div class="invoice-management">
+    <div class="actions-bar">
+        <div class="actions-left">
+            <a href="{% url 'invoice_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Invoice
+            </a>
+        </div>
+        <div class="actions-right">
+            <a href="{% url 'invoice_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-undo-alt"></i> Reset Filters
+            </a>
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon bg-primary"><i class="fas fa-file-invoice"></i></div>
+            <div><h3>{{ total_invoices|default:"0" }}</h3><p>Total Invoices</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon bg-success"><i class="fas fa-rupee-sign"></i></div>
+            <div><h3>PKR {{ total_amount|floatformat:0|default:"0" }}</h3><p>Total Amount</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon bg-info"><i class="fas fa-check-circle"></i></div>
+            <div><h3>{{ paid_count|default:"0" }}</h3><p>Paid</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon bg-warning"><i class="fas fa-clock"></i></div>
+            <div><h3>{{ unpaid_count|default:"0" }}</h3><p>Unpaid</p></div>
+        </div>
+    </div>
+
+    <div class="filters-card">
+        <form method="get" class="filters-form">
+            <input type="text" name="search" placeholder="Invoice #, Client, PO..." value="{{ current_search|default:'' }}" class="filter-input">
+            <select name="status" class="filter-select">
+                <option value="">All Status</option>
+                <option value="PAID" {% if current_status == 'PAID' %}selected{% endif %}>Paid</option>
+                <option value="UNPAID" {% if current_status == 'UNPAID' %}selected{% endif %}>Unpaid</option>
+            </select>
+            <select name="region" class="filter-select">
+                <option value="">All Regions</option>
+                {% for r in regions %}<option value="{{ r }}" {% if current_region == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+            </select>
+            <select name="district" class="filter-select">
+                <option value="">All Districts</option>
+                {% for d in districts %}<option value="{{ d }}" {% if current_district == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn-filter">Apply</button>
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Client</th>
+                    <th>Region</th>
+                    <th>District</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invoice in invoices %}
+                <tr>
+                    <td><strong>{{ invoice.invoice_number }}</strong></td>
+                    <td>{{ invoice.client.name }}</td>
+                    <td>{{ invoice.client.region|default:"-" }}</td>
+                    <td>{{ invoice.client.district|default:"-" }}</td>
+                    <td>{{ invoice.invoice_date|date:"Y-m-d" }}</td>
+                    <td>PKR {{ invoice.net_amount|floatformat:2 }}</td>
+                    <td>
+                        {% if invoice.payments.exists %}
+                            <span class="status-badge status-paid">Paid</span>
+                        {% else %}
+                            <span class="status-badge status-unpaid">Unpaid</span>
+                        {% endif %}
+                    </td>
+                    <td class="actions-cell">
+                        <a href="{% url 'invoice_detail' invoice.id %}" class="action-btn view"><i class="fas fa-eye"></i></a>
+                        <a href="{% url 'invoice_update' invoice.id %}" class="action-btn edit"><i class="fas fa-edit"></i></a>
+                        <a href="{% url 'invoice_pdf' invoice.id %}" class="action-btn pdf" target="_blank"><i class="fas fa-file-pdf"></i></a>
+                        <a href="{% url 'invoice_delete' invoice.id %}" class="action-btn delete"><i class="fas fa-trash"></i></a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="empty-state">No invoices found. <a href="{% url 'invoice_create' %}">Create one</a></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+            <a href="?page=1{% if current_search %}&search={{ current_search }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_region %}&region={{ current_region }}{% endif %}{% if current_district %}&district={{ current_district }}{% endif %}" class="page-link">&laquo; First</a>
+            <a href="?page={{ page_obj.previous_page_number }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_region %}&region={{ current_region }}{% endif %}{% if current_district %}&district={{ current_district }}{% endif %}" class="page-link">Previous</a>
+        {% endif %}
+        <span class="page-current">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_region %}&region={{ current_region }}{% endif %}{% if current_district %}&district={{ current_district }}{% endif %}" class="page-link">Next</a>
+            <a href="?page={{ page_obj.paginator.num_pages }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_region %}&region={{ current_region }}{% endif %}{% if current_district %}&district={{ current_district }}{% endif %}" class="page-link">Last &raquo;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<style>
+/* Same style as PO and DC templates (reuse) */
+.invoice-management { padding: 20px; }
+.actions-bar { display: flex; justify-content: space-between; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; margin-bottom: 25px; }
+.stat-card { background: white; padding: 20px; border-radius: 15px; display: flex; align-items: center; gap: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+.stat-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; }
+.bg-primary { background: linear-gradient(135deg,#1F7D53,#166a46); }
+.bg-success { background: linear-gradient(135deg,#28a745,#20a73e); }
+.bg-info { background: linear-gradient(135deg,#17a2b8,#138496); }
+.bg-warning { background: linear-gradient(135deg,#ffc107,#e0a800); }
+.filters-card { background: white; padding: 20px; border-radius: 15px; margin-bottom: 25px; }
+.filters-form { display: flex; gap: 15px; flex-wrap: wrap; }
+.filter-input, .filter-select { padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; min-width: 150px; }
+.btn-filter { background: #1F7D53; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
+.table-container { background: white; border-radius: 15px; overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+.data-table th { background: #f8f9fa; font-weight: 600; }
+.status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; }
+.status-paid { background: #e8f5e9; color: #28a745; }
+.status-unpaid { background: #ffebee; color: #dc3545; }
+.actions-cell { display: flex; gap: 8px; }
+.action-btn { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.action-btn.view { background: #e3f2fd; color: #17a2b8; }
+.action-btn.edit { background: #fff3e0; color: #ffc107; }
+.action-btn.pdf { background: #fce4ec; color: #e91e63; }
+.action-btn.delete { background: #fee; color: #dc3545; }
+.empty-state { text-align: center; padding: 40px; color: #888; }
+.pagination { display: flex; justify-content: center; gap: 10px; margin-top: 25px; }
+.page-link { padding: 8px 12px; background: white; border-radius: 8px; text-decoration: none; color: #1F7D53; border: 1px solid #ddd; }
+.page-current { padding: 8px 12px; background: #1F7D53; color: white; border-radius: 8px; }
+@media (max-width:768px){ .stats-row { grid-template-columns: repeat(2,1fr); } .filters-form { flex-direction: column; } .actions-bar { flex-direction: column; align-items: stretch; } }
+</style>
+{% endblock %}

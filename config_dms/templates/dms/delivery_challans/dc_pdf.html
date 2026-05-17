@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Delivery Challan {{ dc.challan_number }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+        }
+        
+        body {
+            font-family: 'DejaVu Sans', Arial, sans-serif;
+            font-size: 11px;
+            color: #333;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #1F7D53;
+            padding-bottom: 20px;
+        }
+        
+        .company-name {
+            font-size: 26px;
+            font-weight: bold;
+            color: #1F7D53;
+        }
+        
+        .dc-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 5px;
+            color: #555;
+        }
+        
+        .info-grid {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            gap: 20px;
+        }
+        
+        .info-card {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 12px;
+            background: #fafafa;
+        }
+        
+        .info-card strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #1F7D53;
+            font-size: 12px;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        .items-table th {
+            background: #1F7D53;
+            color: white;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        .items-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .receiving-section {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            gap: 40px;
+        }
+        
+        .receiving-box {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .receiving-line {
+            border-top: 1px solid #333;
+            margin-top: 40px;
+            padding-top: 8px;
+        }
+        
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 9px;
+            color: #999;
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+        }
+        
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .mb-10 { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="company-name">{{ company.name|default:"Mairaj Traders" }}</div>
+        <div class="company-details" style="font-size: 10px; color: #666;">
+            {{ company.address|default:"Flat no.A-05 near Soneri Bank, National Complex-A1, Rashid Minhas Rd, Block 10-A Gulshan-e-Iqbal, Karachi" }}<br>
+            Phone: {{ company.phone|default:"+92 301 2130303, +92 300 9294176" }}
+        </div>
+        <div class="dc-title">DELIVERY CHALLAN</div>
+        <div><strong>Challan #:</strong> {{ dc.challan_number }}</div>
+    </div>
+    
+    <div class="info-grid">
+        <div class="info-card">
+            <strong>DELIVER TO:</strong>
+            {{ client.name }}<br>
+            {{ client.address|default:"-" }}<br>
+            Attn: {{ client.store_incharge|default:"Store Incharge" }}<br>
+            Contact: {{ client.contact_number|default:"-" }}
+        </div>
+        <div class="info-card">
+            <strong>DELIVERY DETAILS:</strong>
+            Date: {{ dc.delivery_date|date:"d-m-Y" }}<br>
+            PO #: {{ dc.po.po_number|default:"-" }}<br>
+            Vehicle #: {{ dc.vehicle_info|default:"-" }}<br>
+            Transporter: {{ dc.transport_info|default:"-" }}
+        </div>
+    </div>
+    
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th width="5%">#</th>
+                <th width="55%">Item Description</th>
+                <th width="20%">Quantity</th>
+                <th width="20%">Remarks</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td class="text-center">{{ forloop.counter }}</td>
+                <td>
+                    {{ item.item.item_name }}<br>
+                    <small style="color:#666;">{{ item.item.brand|default:"" }}</small>
+                </td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-center">—</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center">No items found</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="receiving-section">
+        <div class="receiving-box">
+            <div class="receiving-line">Received by (Signature & Stamp)</div>
+            <div style="margin-top: 5px; font-size: 10px;">Name: _________________</div>
+            <div style="font-size: 10px;">Date: _________________</div>
+        </div>
+        <div class="receiving-box">
+            <div class="receiving-line">Delivered by (Signature)</div>
+            <div style="margin-top: 5px; font-size: 10px;">Name: _________________</div>
+            <div style="font-size: 10px;">Date: _________________</div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>This is a system generated delivery challan | Generated on {{ today|date:"d-m-Y H:i" }}</p>
+        <p>Please inspect goods upon delivery. Report any discrepancies within 24 hours.</p>
+    </div>
+</body>
+</html>
